@@ -1,0 +1,194 @@
+"""Profiles and photos: the rules a server publishes are the rules it enforces."""
+
+import pytest
+
+from conftest import SECRET, build_profile, jpeg
+
+
+def put(person, **changes):
+    body = build_profile(person.api.info, 99)
+    body.update(changes)
+    return person.put("/me/profile", json=body)
+
+
+def test_every_person_in_the_pool_is_complete_and_shows_their_profile(people):
+    for person in people:
+        me = person.me()
+        assert me["profile_created"] and me["complete"] and me["photos_missing"] == 0 and me["socials"]
+
+
+def test_a_profile_without_a_social_link_is_refused(people):
+    r = people[0].patch("/me/profile", json={"socials": []})
+    assert r.status_code == 422
+    assert people[0].me()["socials"]  # unchanged
+
+
+def test_patch_changes_only_what_it_names(people, info):
+    person = people[0]
+    before = person.me()
+    r = person.patch("/me/profile", json={"socials": before["socials"]})
+    assert r.status_code == 200 and r.json()["name"] == before["name"]
+    assert r.json()["socials"] == before["socials"] and r.json()["photos"] == before["photos"]
+
+
+def test_a_name_cannot_be_changed_once_set(people, info):
+    person = people[0]
+    before = person.me()
+    for r in (person.patch("/me/profile", json={"name": before["name"] + "x"}), put(person, name=before["name"] + "x")):
+        assert r.status_code == 409 and r.json() == {"detail": "name_locked"}
+    assert person.me() == before  # nothing in a refused request is applied
+    assert person.patch("/me/profile", json={"name": before["name"]}).status_code == 200  # the same name is fine
+
+
+def test_a_server_that_requires_a_description_refuses_an_empty_one(people, info):
+    rule = info["profile"]["description"]
+    if not (rule["enabled"] and rule["required"]):
+        pytest.skip("descriptions aren't required here")
+    assert people[0].patch("/me/profile", json={"description": ""}).status_code == 422
+
+
+def test_a_description_over_the_servers_maximum_is_refused(people, info):
+    rule = info["profile"]["description"]
+    if not rule["enabled"]:
+        pytest.skip("descriptions are off here")
+    assert people[0].patch("/me/profile", json={"description": "x" * (rule["max_length"] + 1)}).status_code == 422
+
+
+def test_more_social_links_than_the_maximum_are_refused(people, info):
+    rule = info["profile"]["socials"]
+    platform = (rule["platforms"] or ["instagram"])[0]
+    too_many = [{"platform": platform, "handle": f"@h{i}"} for i in range(rule["max"] + 1)]
+    assert people[0].patch("/me/profile", json={"socials": too_many}).status_code == 422
+
+
+def test_a_platform_the_server_does_not_accept_is_refused(people, info):
+    rule = info["profile"]["socials"]
+    if rule["platforms"] is None:
+        pytest.skip("any platform is accepted here")
+    assert people[0].patch("/me/profile", json={"socials": [{"platform": "not-a-listed-platform", "handle": "@x"}]}).status_code == 422
+
+
+def test_required_social_platforms_cannot_be_dropped(people, info):
+    required = info["profile"]["socials"]["required"]
+    if not required:
+        pytest.skip("no platform is required here")
+    other = [p for p in (info["profile"]["socials"]["platforms"] or ["tiktok"]) if p not in required]
+    if not other:
+        pytest.skip("every accepted platform is required")
+    assert people[0].patch("/me/profile", json={"socials": [{"platform": other[0], "handle": "@x"}]}).status_code == 422
+
+
+def test_an_answer_to_an_unknown_question_is_refused(people, info):
+    r = people[0].patch("/me/profile", json={"answers": [{"question_id": "no-such-question-here", "text": "x"}]})
+    assert r.status_code == 422
+
+
+def test_required_questions_cannot_be_dropped_by_a_patch(people, info):
+    if not info["profile"]["prompts"]["must_answer"] and not info["profile"]["prompts"]["min_answers"]:
+        pytest.skip("no answers are required here")
+    assert people[0].patch("/me/profile", json={"answers": []}).status_code == 422
+
+
+def test_an_unknown_choice_prompt_or_option_is_refused(people, info):
+    assert people[0].patch("/me/profile", json={"choices": [{"prompt_id": "no-such-prompt", "values": ["x"]}]}).status_code == 422
+    prompts = info["profile"]["choices"]
+    if prompts:
+        bad = [{"prompt_id": prompts[0]["id"], "values": ["no such option at all"]}]
+        assert people[0].patch("/me/profile", json={"choices": bad}).status_code == 422
+
+
+def test_choices_are_matched_ignoring_capitals_and_kept_as_the_server_spells_them(people, info):
+    prompts = [p for p in info["profile"]["choices"] if not p["required"] and not p["multiple"]]
+    if not prompts:
+        pytest.skip("no optional single-choice prompt here")
+    person, prompt = people[0], prompts[0]
+    before = person.me()["choices"]
+    keep = [{"prompt_id": c["prompt_id"], "values": c["values"]} for c in before if c["prompt_id"] != prompt["id"]]
+    try:
+        r = person.patch("/me/profile", json={"choices": [*keep, {"prompt_id": prompt["id"], "values": [prompt["options"][0].upper()]}]})
+        assert r.status_code == 200
+        mine = {c["prompt_id"]: c["values"] for c in r.json()["choices"]}
+        assert mine[prompt["id"]] == [prompt["options"][0]]
+    finally:
+        person.patch("/me/profile", json={"choices": [{"prompt_id": c["prompt_id"], "values": c["values"]} for c in before]})
+
+
+def test_a_rule_on_a_prompt_that_does_not_allow_it_is_refused(people, info):
+    forbidden = [p for p in info["profile"]["choices"] if not p["filter"]]
+    if not forbidden:
+        pytest.skip("every prompt allows filtering here")
+    person = people[0]
+    r = person.patch("/me/profile", json={"filters": [{"prompt_id": forbidden[0]["id"], "values": [forbidden[0]["options"][0]]}]})
+    assert r.status_code == 422
+
+
+def test_putting_a_profile_replaces_everything_it_does_not_mention(people):
+    person = people[-1]
+    before = person.me()
+    r = put(person, name=before["name"], shown_to=[])
+    assert r.status_code == 200 and r.json()["name"] == before["name"]
+    person.put("/me/profile", json={**build_profile(person.api.info, 0), "name": before["name"]})
+
+
+# ---- photos -------------------------------------------------------------------------------------------------------
+
+
+def test_photos_are_recognised_from_the_bytes_not_the_claim(people, info):
+    if not info["profile"]["photos"]["enabled"]:
+        pytest.skip("photos are off here")
+    assert people[0].post("/me/photos", files={"file": ("p.jpg", b"definitely not an image", "image/jpeg")}).status_code == 415
+
+
+def test_metadata_is_removed_from_a_stored_photo(people, info):
+    rule = info["profile"]["photos"]
+    if not rule["enabled"]:
+        pytest.skip("photos are off here")
+    person = next((p for p in people if len(p.me()["photos"]) < rule["max"]), None)
+    if person is None:
+        pytest.skip("every account already has the most photos")
+    r = person.post("/me/photos", files={"file": ("p.jpg", jpeg(exif=True), "image/jpeg")})
+    assert r.status_code == 201, r.text
+    photo = r.json()
+    try:
+        served = person.get(photo["url"])
+        assert served.status_code == 200 and served.headers["content-type"] == "image/jpeg"
+        assert SECRET not in served.content and served.content[:2] == b"\xff\xd8"
+    finally:
+        person.delete(f"/me/photos/{photo['id']}")
+
+
+def test_a_photo_can_be_deleted_only_by_its_owner(people, info):
+    rule = info["profile"]["photos"]
+    if not rule["enabled"]:
+        pytest.skip("photos are off here")
+    owner = next((p for p in people if len(p.me()["photos"]) < rule["max"]), None)
+    if owner is None:
+        pytest.skip("every account already has the most photos")
+    photo = owner.post("/me/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")}).json()
+    stranger = next(p for p in people if p is not owner)
+    assert stranger.delete(f"/me/photos/{photo['id']}").status_code == 404
+    assert owner.delete(f"/me/photos/{photo['id']}").status_code == 204
+    assert owner.delete(f"/me/photos/{photo['id']}").status_code == 404
+
+
+def test_photos_need_a_login(api, people, info):
+    if not info["profile"]["photos"]["enabled"] or not people[0].me()["photos"]:
+        pytest.skip("no photo to fetch")
+    assert api.http.get(people[0].me()["photos"][0]["url"]).status_code == 401
+
+
+def test_no_more_than_the_maximum_number_of_photos(people, info):
+    rule = info["profile"]["photos"]
+    if not rule["enabled"]:
+        pytest.skip("photos are off here")
+    person = people[-1]
+    added = []
+    try:
+        while len(person.me()["photos"]) < rule["max"]:
+            r = person.post("/me/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")})
+            assert r.status_code == 201, r.text
+            added.append(r.json()["id"])
+        assert person.post("/me/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")}).status_code == 422
+    finally:
+        for photo_id in added:
+            person.delete(f"/me/photos/{photo_id}")

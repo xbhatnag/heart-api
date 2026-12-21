@@ -1,0 +1,818 @@
+{
+  "properties": {
+    "api_version": {
+      "type": "string",
+      "title": "Api Version"
+    },
+    "server": {
+      "$ref": "#/$defs/ServerSection"
+    },
+    "profile": {
+      "$ref": "#/$defs/ProfileFeatures"
+    },
+    "deck": {
+      "$ref": "#/$defs/DeckConfig"
+    },
+    "admirers": {
+      "$ref": "#/$defs/AdmirersConfig"
+    },
+    "accounts": {
+      "$ref": "#/$defs/AccountsConfig"
+    },
+    "age": {
+      "$ref": "#/$defs/AgeConfig"
+    },
+    "legal": {
+      "$ref": "#/$defs/LegalPublic"
+    },
+    "sessions": {
+      "$ref": "#/$defs/SessionsConfig"
+    },
+    "rate_limits": {
+      "$ref": "#/$defs/RateLimitsConfig"
+    },
+    "transparency": {
+      "$ref": "#/$defs/TransparencyConfig"
+    }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "api_version",
+    "server",
+    "profile",
+    "deck",
+    "admirers",
+    "accounts",
+    "age",
+    "legal",
+    "sessions",
+    "rate_limits",
+    "transparency"
+  ],
+  "title": "ServerInfo",
+  "description": "Response of GET /server: what this server offers and requires.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heart.example/server-info.schema.json",
+  "$defs": {
+    "AccountsConfig": {
+      "properties": {
+        "email": {
+          "$ref": "#/$defs/EmailRules"
+        },
+        "unconfirmed_hours": {
+          "type": "integer",
+          "maximum": 168.0,
+          "minimum": 1.0,
+          "title": "Unconfirmed Hours",
+          "description": "An account whose email isn't confirmed within this long is deleted, freeing its address.",
+          "default": 24
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "email",
+        "unconfirmed_hours"
+      ],
+      "title": "AccountsConfig"
+    },
+    "AdmirersConfig": {
+      "properties": {
+        "size": {
+          "type": "integer",
+          "maximum": 50.0,
+          "minimum": 1.0,
+          "title": "Size",
+          "description": "How many admirers a batch holds. Its own setting, independent of `deck.size`. The server decides, never the client.",
+          "default": 10
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "size"
+      ],
+      "title": "AdmirersConfig"
+    },
+    "AgeConfig": {
+      "properties": {
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 99.0,
+              "minimum": 13.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Minimum",
+          "description": "The youngest age an account may have, checked at signup against the birth date, which is then discarded. Null: no age check. The check is self-declared: the server can't verify it."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "minimum"
+      ],
+      "title": "AgeConfig"
+    },
+    "ChoicePrompt": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^[a-z0-9_-]+$",
+          "title": "Id",
+          "description": "Permanent. Answers and rules point at this id; give a prompt a new id if its meaning changes."
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Text"
+        },
+        "options": {
+          "items": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1
+          },
+          "type": "array",
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Options"
+        },
+        "multiple": {
+          "type": "boolean",
+          "title": "Multiple",
+          "default": false
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 30.0,
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max",
+          "description": "With `multiple`: the most a person may choose."
+        },
+        "required": {
+          "type": "boolean",
+          "title": "Required",
+          "default": false
+        },
+        "show_to": {
+          "type": "boolean",
+          "title": "Show To",
+          "default": false
+        },
+        "filter": {
+          "type": "boolean",
+          "title": "Filter",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "options",
+        "multiple",
+        "max",
+        "required",
+        "show_to",
+        "filter"
+      ],
+      "title": "ChoicePrompt",
+      "description": "A question people answer by picking from options the server defines: gender, pronouns, what they are\nlooking for, whatever a community needs. Nothing is built in. Two flags say what a prompt may be *used*\nfor, both off unless declared:\n\n- `show_to`: people may restrict **who is shown their profile** by their answers to it.\n- `filter`: people may restrict **whose profiles they are shown** by it.\n\nBoth work in both directions: if you hide from a group (or filter to one), that group is hidden from you too.\nTo use a prompt this way you must have answered it yourself."
+    },
+    "DeckConfig": {
+      "properties": {
+        "size": {
+          "type": "integer",
+          "maximum": 50.0,
+          "minimum": 1.0,
+          "title": "Size",
+          "description": "How many people a deck holds. The server decides, never the client.",
+          "default": 10
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "size"
+      ],
+      "title": "DeckConfig"
+    },
+    "DescriptionFeature": {
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "default": true
+        },
+        "required": {
+          "type": "boolean",
+          "title": "Required",
+          "default": false
+        },
+        "min_length": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Min Length",
+          "description": "Fewest characters a description may have when given.",
+          "default": 0
+        },
+        "max_length": {
+          "type": "integer",
+          "maximum": 10000.0,
+          "minimum": 1.0,
+          "title": "Max Length",
+          "default": 1000
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "enabled",
+        "required",
+        "min_length",
+        "max_length"
+      ],
+      "title": "DescriptionFeature"
+    },
+    "EmailRules": {
+      "properties": {
+        "allowed_domains": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$"
+              },
+              "type": "array",
+              "minItems": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Allowed Domains",
+          "description": "Only addresses at one of these domains are accepted (an exact match). Null: any address."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "allowed_domains"
+      ],
+      "title": "EmailRules"
+    },
+    "LegalPublic": {
+      "properties": {
+        "terms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LegalVersion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LegalVersion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "privacy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LegalVersion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "terms",
+        "rules",
+        "privacy"
+      ],
+      "title": "LegalPublic"
+    },
+    "LegalVersion": {
+      "properties": {
+        "version": {
+          "type": "string",
+          "title": "Version"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date",
+          "title": "Updated At"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "version",
+        "updated_at"
+      ],
+      "title": "LegalVersion"
+    },
+    "PhotosFeature": {
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "default": true
+        },
+        "min": {
+          "type": "integer",
+          "maximum": 20.0,
+          "minimum": 0.0,
+          "title": "Min",
+          "description": "Photos a profile needs before it's visible to others. Until then the account can't use the deck and isn't shown in anyone's deck.",
+          "default": 0
+        },
+        "max": {
+          "type": "integer",
+          "maximum": 20.0,
+          "minimum": 1.0,
+          "title": "Max",
+          "description": "Photos per profile.",
+          "default": 6
+        },
+        "max_megabytes": {
+          "type": "number",
+          "maximum": 50.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Max Megabytes",
+          "description": "Size limit per photo.",
+          "default": 5
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "enabled",
+        "min",
+        "max",
+        "max_megabytes"
+      ],
+      "title": "PhotosFeature"
+    },
+    "ProfileFeatures": {
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/DescriptionFeature"
+        },
+        "prompts": {
+          "$ref": "#/$defs/PromptsFeature"
+        },
+        "choices": {
+          "items": {
+            "$ref": "#/$defs/ChoicePrompt"
+          },
+          "type": "array",
+          "maxItems": 20,
+          "title": "Choices"
+        },
+        "photos": {
+          "$ref": "#/$defs/PhotosFeature"
+        },
+        "selfie_pose": {
+          "$ref": "#/$defs/SelfiePoseFeature"
+        },
+        "socials": {
+          "$ref": "#/$defs/SocialsFeature"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "description",
+        "prompts",
+        "choices",
+        "photos",
+        "selfie_pose",
+        "socials"
+      ],
+      "title": "ProfileFeatures"
+    },
+    "PromptDef": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^[a-z0-9_-]+$",
+          "title": "Id"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Text"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "text"
+      ],
+      "title": "PromptDef",
+      "description": "One question or unfinished sentence that people can answer on their profile."
+    },
+    "PromptsFeature": {
+      "properties": {
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/PromptDef"
+          },
+          "type": "array",
+          "maxItems": 50,
+          "title": "Questions"
+        },
+        "must_answer": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Must Answer"
+        },
+        "min_answers": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Min Answers",
+          "default": 0
+        },
+        "min_length": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Min Length",
+          "default": 0
+        },
+        "max_length": {
+          "type": "integer",
+          "maximum": 2000.0,
+          "minimum": 1.0,
+          "title": "Max Length",
+          "default": 300
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "questions",
+        "must_answer",
+        "min_answers",
+        "min_length",
+        "max_length"
+      ],
+      "title": "PromptsFeature",
+      "description": "Questions and unfinished sentences people answer in their own words. Off while `questions` is empty.\n`must_answer` names questions every profile answers; `min_answers` is how many in total (it counts the\n`must_answer` ones)."
+    },
+    "RateLimit": {
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "maximum": 100000.0,
+          "minimum": 1.0,
+          "title": "Limit"
+        },
+        "window_seconds": {
+          "type": "integer",
+          "maximum": 604800.0,
+          "minimum": 1.0,
+          "title": "Window Seconds"
+        },
+        "cooldown_minutes": {
+          "type": "integer",
+          "maximum": 43200.0,
+          "minimum": 1.0,
+          "title": "Cooldown Minutes"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "limit",
+        "window_seconds",
+        "cooldown_minutes"
+      ],
+      "title": "RateLimit",
+      "description": "At most `limit` uses in `window_seconds`; reaching it starts a cooldown of `cooldown_minutes`, during\nwhich the action gets a 429 with Retry-After. When the cooldown ends the count starts again from zero."
+    },
+    "RateLimitsConfig": {
+      "properties": {
+        "login": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Login attempts (accounts and admin)."
+        },
+        "signup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Account creations."
+        },
+        "upload": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Photo uploads."
+        },
+        "react": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "New reactions. Repeating a reaction, and hiding, are free."
+        },
+        "email_code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Confirmation codes sent to an address."
+        },
+        "password_reset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Password-reset requests."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "login",
+        "signup",
+        "upload",
+        "react",
+        "email_code",
+        "password_reset"
+      ],
+      "title": "RateLimitsConfig",
+      "description": "One limit per action; null means no limit. Limits that count people without an account (login, signup,\npassword reset) count by network address; the others count by account or email address."
+    },
+    "SelfiePoseFeature": {
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "description": "Turning it on makes it required of every profile: there is no optional version. Until a profile has its selfie-pose video it isn't complete, so it is hidden from everyone and can't use the deck. (That includes profiles that existed before it was turned on.)",
+          "default": false
+        },
+        "seconds": {
+          "type": "integer",
+          "maximum": 30.0,
+          "minimum": 1.0,
+          "title": "Seconds",
+          "description": "How long the video is. The server refuses one whose own length is more than a second off.",
+          "default": 5
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "maximum": 3600.0,
+          "minimum": 5.0,
+          "title": "Timeout Seconds",
+          "description": "How long a person has, from being given a pose, to finish uploading the video (ten minutes by default, so a client can let them watch it back and retake it). After that they ask for a new pose.",
+          "default": 600
+        },
+        "max_megabytes": {
+          "type": "number",
+          "maximum": 100.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Max Megabytes",
+          "description": "Size limit for the video.",
+          "default": 20
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "enabled",
+        "seconds",
+        "timeout_seconds",
+        "max_megabytes"
+      ],
+      "title": "SelfiePoseFeature",
+      "description": "A short video of the person holding a pose the server picked at random, to make fake profiles and misleading\nphotos harder. The server never checks the pose: everyone who can see the profile sees the video and the pose\nthat was asked, and judges for themselves."
+    },
+    "ServerSection": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Name",
+          "default": "Heart"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "title": "Description",
+          "default": ""
+        },
+        "abuse_contact": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Abuse Contact",
+          "description": "Where to write about abuse or to contest a suspension. The API has no reporting route, so this is how people reach whoever runs the server. Null: none is offered."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "description",
+        "abuse_contact"
+      ],
+      "title": "ServerSection"
+    },
+    "SessionsConfig": {
+      "properties": {
+        "lifetime_days": {
+          "type": "integer",
+          "maximum": 365.0,
+          "minimum": 1.0,
+          "title": "Lifetime Days",
+          "description": "A session ends this long after login at the latest.",
+          "default": 30
+        },
+        "idle_days": {
+          "type": "integer",
+          "maximum": 365.0,
+          "minimum": 1.0,
+          "title": "Idle Days",
+          "description": "A session unused for this long ends.",
+          "default": 7
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "lifetime_days",
+        "idle_days"
+      ],
+      "title": "SessionsConfig"
+    },
+    "SocialsFeature": {
+      "properties": {
+        "min": {
+          "type": "integer",
+          "maximum": 20.0,
+          "minimum": 1.0,
+          "title": "Min",
+          "description": "Links a profile must have (at least 1).",
+          "default": 1
+        },
+        "max": {
+          "type": "integer",
+          "maximum": 20.0,
+          "minimum": 1.0,
+          "title": "Max",
+          "default": 5
+        },
+        "platforms": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 1
+              },
+              "type": "array",
+              "minItems": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Platforms",
+          "description": "Allowed platforms, e.g. ['instagram', 'mastodon']. Omit to allow any."
+        },
+        "show_before_match": {
+          "type": "boolean",
+          "title": "Show Before Match",
+          "description": "Whether social links appear on profiles in the deck. Off: they are revealed only to people who match.",
+          "default": false
+        },
+        "required": {
+          "items": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1
+          },
+          "type": "array",
+          "title": "Required",
+          "description": "Platforms every profile must have a link for. They count towards `min`."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "min",
+        "max",
+        "platforms",
+        "show_before_match",
+        "required"
+      ],
+      "title": "SocialsFeature",
+      "description": "Social links are how matched people reach each other, so every profile needs at least one."
+    },
+    "TransparencyConfig": {
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "description": "Publish statistics about this server, with no login. While on, the server also remembers the DAY (not the time) each account was last active, and keeps anonymous daily tallies. It records nothing while this is off, so turning it on starts those counts from zero.",
+          "default": false
+        },
+        "round_to": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 1000.0,
+              "minimum": 5.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Round To",
+          "description": "Every statistic is published as a range of this width, so no count is exact and a small group can't be picked out. At least 5. Null publishes EXACT counts instead, where a small number can single people out. The server says so in GET /server, so it can't be hidden.",
+          "default": 10
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "enabled",
+        "round_to"
+      ],
+      "title": "TransparencyConfig",
+      "description": "Public statistics about the server (GET /transparency). Off by default."
+    }
+  }
+}
