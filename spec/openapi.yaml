@@ -52,6 +52,7 @@ paths:
       - name: document
         in: path
         required: true
+        description: Which document, by name. `GET /config` (`legal`) says which of `terms`, `rules` and `privacy` this server has.
         schema:
           type: string
           title: Document
@@ -607,6 +608,7 @@ paths:
       - name: photo_id
         in: path
         required: true
+        description: The `id` of one of your photos (from `GET /me`).
         schema:
           type: string
           title: Photo Id
@@ -639,6 +641,7 @@ paths:
       - name: photo_id
         in: path
         required: true
+        description: The `id` of a photo, from a profile or from `GET /me`.
         schema:
           type: string
           title: Photo Id
@@ -732,6 +735,7 @@ paths:
       - name: profile_id
         in: path
         required: true
+        description: The `id` of the profile whose video this is (it is the same as the account's id).
         schema:
           type: string
           title: Profile Id
@@ -1001,6 +1005,7 @@ paths:
       - name: email
         in: query
         required: false
+        description: The account's email address. Give this or `profile_id`, not both.
         schema:
           anyOf:
           - type: string
@@ -1009,6 +1014,7 @@ paths:
       - name: profile_id
         in: query
         required: false
+        description: A profile's id, which is its account's id. Give this or `email`, not both.
         schema:
           anyOf:
           - type: string
@@ -1054,6 +1060,7 @@ paths:
       - name: account_id
         in: path
         required: true
+        description: The account's id, which is also its profile's id (see `GET /admin/accounts`).
         schema:
           type: string
           title: Account Id
@@ -1093,6 +1100,7 @@ paths:
       - name: account_id
         in: path
         required: true
+        description: The account's id, which is also its profile's id (see `GET /admin/accounts`).
         schema:
           type: string
           title: Account Id
@@ -1128,6 +1136,7 @@ paths:
       - name: account_id
         in: path
         required: true
+        description: The account's id, which is also its profile's id (see `GET /admin/accounts`).
         schema:
           type: string
           title: Account Id
@@ -1163,6 +1172,7 @@ paths:
       - name: limit
         in: query
         required: false
+        description: How many entries to return, 1 to 500.
         schema:
           type: integer
           maximum: 500
@@ -1172,6 +1182,7 @@ paths:
       - name: offset
         in: query
         required: false
+        description: How many of the newest entries to skip, to get the next page.
         schema:
           type: integer
           minimum: 0
@@ -1207,6 +1218,7 @@ components:
             - privacy
           type: object
           title: Accepted
+          description: "The version of each document you accept, keyed by document: terms, rules or privacy. Each must be the version that is current now."
       additionalProperties: false
       type: object
       required:
@@ -1218,9 +1230,11 @@ components:
         id:
           type: string
           title: Id
+          description: The account's id. A profile's id is the same value.
         email:
           type: string
           title: Email
+          description: The address the account was made with, as the server keeps it (in lowercase).
         confirmed:
           type: boolean
           title: Confirmed
@@ -1239,6 +1253,9 @@ components:
           maxLength: 254
           pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
           title: Email
+          description: >-
+            Where the confirmation code is sent, and what the person logs in with. Capitals are ignored: it is kept in
+            lowercase. An address can have only one account.
           examples:
           - alice@example.org
         password:
@@ -1246,6 +1263,8 @@ components:
           maxLength: 128
           minLength: 8
           title: Password
+          description: >-
+            8 to 128 characters. The server keeps only a salted hash of it, never the password itself, and never sends it back.
         birth_date:
           anyOf:
           - type: string
@@ -1281,6 +1300,7 @@ components:
       properties:
         email:
           $ref: '#/components/schemas/EmailRules'
+          description: Which email addresses may sign up.
         unconfirmed_hours:
           type: integer
           maximum: 168.0
@@ -1299,27 +1319,33 @@ components:
         id:
           type: string
           title: Id
+          description: The account's id, which is also the id of its profile.
         email:
           type: string
           title: Email
+          description: The address the account was made with.
         confirmed:
           type: boolean
           title: Confirmed
+          description: Whether the emailed code has been confirmed. An account that never is gets deleted.
         created_at:
           type: string
           format: date-time
           title: Created At
+          description: When the account was made.
         status:
           type: string
           enum:
           - active
           - suspended
           title: Status
+          description: '`suspended` while the admin has suspended it (the person can''t log in and is hidden from everyone).'
         suspension_note:
           anyOf:
           - type: string
           - type: 'null'
           title: Suspension Note
+          description: What the person was told when it was suspended. Null if it isn't suspended.
         profile:
           anyOf:
           - $ref: '#/components/schemas/MatchedProfile'
@@ -1343,6 +1369,7 @@ components:
           type: string
           maxLength: 200
           title: Password
+          description: The admin password, which whoever runs the server sets on the server itself (`heart-server admin set-password`).
       additionalProperties: false
       type: object
       required:
@@ -1363,6 +1390,7 @@ components:
       properties:
         profile:
           $ref: '#/components/schemas/PublicProfile'
+          description: The person who reacted, as a card. Their social links come only if you match.
         reaction:
           $ref: '#/components/schemas/ReactionView'
           description: The emoji they reacted to you with.
@@ -1410,6 +1438,7 @@ components:
         question_id:
           type: string
           title: Question Id
+          description: The id of the server's question this answers (`profile.prompts.questions` in `GET /config`).
         question:
           type: string
           title: Question
@@ -1417,6 +1446,7 @@ components:
         text:
           type: string
           title: Text
+          description: What the person wrote.
       additionalProperties: false
       type: object
       required:
@@ -1450,10 +1480,12 @@ components:
         id:
           type: integer
           title: Id
+          description: The entry's number. Later entries have higher numbers.
         at:
           type: string
           format: date-time
           title: At
+          description: When it happened.
         action:
           type: string
           enum:
@@ -1465,9 +1497,14 @@ components:
           - account_deleted
           - admin_password_changed
           title: Action
+          description: |-
+            What the admin did: logged in (`admin_login`) or failed to (`admin_login_failed`), looked an account up
+            (`account_viewed`), suspended one (`account_suspended`), lifted a suspension (`suspension_lifted`), deleted one
+            (`account_deleted`), or changed the admin password (`admin_password_changed`).
         ok:
           type: boolean
           title: Ok
+          description: Whether it worked. A failed login, or a lookup that found nothing, is `false`.
       additionalProperties: false
       type: object
       required:
@@ -1484,6 +1521,7 @@ components:
           format: binary
           contentMediaType: application/octet-stream
           title: File
+          description: "The image: JPEG, PNG or WebP, recognised from its bytes, not from the type the client claims."
       type: object
       required:
       - file
@@ -1495,6 +1533,7 @@ components:
           format: binary
           contentMediaType: application/octet-stream
           title: File
+          description: "The video: MP4, QuickTime or WebM, recognised from its bytes, not from the type the client claims."
       type: object
       required:
       - file
@@ -1504,6 +1543,7 @@ components:
         prompt_id:
           type: string
           title: Prompt Id
+          description: The id of the server's prompt this answers (`profile.choices` in `GET /config`).
         prompt:
           type: string
           title: Prompt
@@ -1513,6 +1553,7 @@ components:
             type: string
           type: array
           title: Values
+          description: What was chosen, spelled as the server spells its options.
       additionalProperties: false
       type: object
       required:
@@ -1562,6 +1603,7 @@ components:
           maxLength: 200
           minLength: 1
           title: Text
+          description: "What the prompt asks, as people see it: 'Pronouns', 'Looking for'."
         options:
           items:
             type: string
@@ -1571,9 +1613,13 @@ components:
           maxItems: 30
           minItems: 1
           title: Options
+          description: >-
+            What a person picks from, in the server's own words. They are matched ignoring capitals and stored as spelled here.
+            An optional prompt can be left unanswered, so don't add "prefer not to say".
         multiple:
           type: boolean
           title: Multiple
+          description: Whether a person may pick more than one option (up to `max`, if it is set).
           default: false
         max:
           anyOf:
@@ -1586,14 +1632,19 @@ components:
         required:
           type: boolean
           title: Required
+          description: >-
+            Whether every profile must answer it. That excludes anyone the options don't describe, so require a prompt only
+            with options broad enough for the community.
           default: false
         show_to:
           type: boolean
           title: Show To
+          description: Whether people may use it to restrict who is shown their profile (`shown_to`).
           default: false
         filter:
           type: boolean
           title: Filter
+          description: Whether people may use it to restrict whose profiles they are shown (`filters`).
           default: false
       additionalProperties: false
       type: object
@@ -1624,6 +1675,7 @@ components:
           maxLength: 254
           pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
           title: Email
+          description: The address the account was made with.
         code:
           type: string
           pattern: ^[0-9]{6}$
@@ -1655,6 +1707,7 @@ components:
           type: string
           maxLength: 128
           title: Password
+          description: Your current password, to confirm that it is you deleting the account.
       additionalProperties: false
       type: object
       required:
@@ -1723,6 +1776,7 @@ components:
         profile_id:
           type: string
           title: Profile Id
+          description: "The person to hide: the `id` of a profile, from the deck, your admirers or your matches."
       additionalProperties: false
       type: object
       required:
@@ -1734,14 +1788,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/LegalVersion'
           - type: 'null'
+          description: "The Terms of Service: its current version, or null if this server has none."
         rules:
           anyOf:
           - $ref: '#/components/schemas/LegalVersion'
           - type: 'null'
+          description: "The Server Rules: their current version, or null if this server has none."
         privacy:
           anyOf:
           - $ref: '#/components/schemas/LegalVersion'
           - type: 'null'
+          description: "The Privacy Policy: its current version, or null if this server has none."
       additionalProperties: false
       type: object
       required:
@@ -1773,10 +1830,12 @@ components:
         version:
           type: string
           title: Version
+          description: The document's current version. Send it back to accept it; a new version has to be accepted again.
         updated_at:
           type: string
           format: date
           title: Updated At
+          description: The date this version was published.
       additionalProperties: false
       type: object
       required:
@@ -1790,10 +1849,12 @@ components:
           maxLength: 254
           pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
           title: Email
+          description: The address the account was made with. Capitals are ignored.
         password:
           type: string
           maxLength: 128
           title: Password
+          description: The account's password.
       additionalProperties: false
       type: object
       required:
@@ -1805,12 +1866,15 @@ components:
         id:
           type: string
           title: Id
+          description: The match's id.
         profile:
           $ref: '#/components/schemas/MatchedProfile'
+          description: "The other person's profile, with their social links: how to reach them."
         matched_at:
           type: string
           format: date-time
           title: Matched At
+          description: "When the match was made: when the second of you reacted."
         their_reaction:
           $ref: '#/components/schemas/ReactionView'
           description: The emoji they reacted to you with.
@@ -1831,27 +1895,33 @@ components:
         id:
           type: string
           title: Id
+          description: The profile's id, which is the same as its account's. It is what `POST /react` and `POST /hide` take.
         name:
           type: string
           title: Name
+          description: Their name. It is set once and never changes.
         description:
           type: string
           title: Description
+          description: What they wrote about themselves. Empty if they wrote nothing.
         answers:
           items:
             $ref: '#/components/schemas/Answer'
           type: array
           title: Answers
+          description: Their answers to the server's own questions.
         choices:
           items:
             $ref: '#/components/schemas/Choice'
           type: array
           title: Choices
+          description: Their answers to the server's multiple-choice prompts.
         photos:
           items:
             $ref: '#/components/schemas/Photo'
           type: array
           title: Photos
+          description: Their photos, in the order they were added. The first is the one shown on a card.
         selfie_pose:
           anyOf:
           - $ref: '#/components/schemas/SelfiePose'
@@ -1885,9 +1955,11 @@ components:
         id:
           type: string
           title: Id
+          description: Your account's id, which is also the id of your profile.
         email:
           type: string
           title: Email
+          description: "The address your account was made with. Private to you: it is never on a profile."
         profile_created:
           type: boolean
           title: Profile Created
@@ -1901,11 +1973,13 @@ components:
         description:
           type: string
           title: Description
+          description: What you wrote about yourself. Empty if you wrote nothing.
         choices:
           items:
             $ref: '#/components/schemas/Choice'
           type: array
           title: Choices
+          description: Your answers to the server's multiple-choice prompts.
         shown_to:
           items:
             $ref: '#/components/schemas/Choice'
@@ -1923,16 +1997,19 @@ components:
             $ref: '#/components/schemas/Answer'
           type: array
           title: Answers
+          description: Your answers to the server's own questions.
         photos:
           items:
             $ref: '#/components/schemas/Photo'
           type: array
           title: Photos
+          description: Your photos, in the order you added them.
         socials:
           items:
             $ref: '#/components/schemas/SocialLink'
           type: array
           title: Socials
+          description: "Your social links: how a match can reach you. Only people who match with you see them."
         photos_missing:
           type: integer
           minimum: 0.0
@@ -1951,6 +2028,7 @@ components:
             require one.
         legal:
           $ref: '#/components/schemas/LegalStanding'
+          description: Whether you are up to date on the server's legal documents.
         complete:
           type: boolean
           title: Complete
@@ -1984,11 +2062,13 @@ components:
           type: string
           maxLength: 128
           title: Current Password
+          description: Your password now, to confirm that it is you.
         new_password:
           type: string
           maxLength: 128
           minLength: 8
           title: New Password
+          description: "The password to use from now on: 8 to 128 characters."
       additionalProperties: false
       type: object
       required:
@@ -2002,11 +2082,13 @@ components:
           maxLength: 200
           minLength: 10
           title: Token
+          description: The reset token from the email. It works once, for 60 minutes.
         new_password:
           type: string
           maxLength: 128
           minLength: 8
           title: New Password
+          description: "The password to use from now on: 8 to 128 characters."
       additionalProperties: false
       type: object
       required:
@@ -2020,6 +2102,7 @@ components:
           maxLength: 254
           pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
           title: Email
+          description: The address to send the reset token to. Nothing says whether it has an account.
       additionalProperties: false
       type: object
       required:
@@ -2041,6 +2124,7 @@ components:
         enabled:
           type: boolean
           title: Enabled
+          description: Whether this server uses photos. If not, no photo can be added and none is required.
           default: true
         min:
           type: integer
@@ -2085,6 +2169,9 @@ components:
           type: string
           maxLength: 10000
           title: Description
+          description: >-
+            What you wrote about yourself. It has to be within the server's `profile.description` lengths (`min_length` above 0
+            requires one). Leave it out, or send nothing, if the server doesn't require one.
           default: ''
         choices:
           items:
@@ -2092,6 +2179,7 @@ components:
           type: array
           maxItems: 20
           title: Choices
+          description: Your answers to the server's multiple-choice prompts. Every prompt marked `required` must be answered.
         shown_to:
           items:
             $ref: '#/components/schemas/ChoiceIn'
@@ -2116,12 +2204,16 @@ components:
           type: array
           maxItems: 20
           title: Socials
+          description: >-
+            How a match can reach you: at least one link, each on one of the platforms the server defines
+            (`profile.socials.platforms` in `GET /config`). Only people who match with you see them.
         answers:
           items:
             $ref: '#/components/schemas/AnswerIn'
           type: array
           maxItems: 50
           title: Answers
+          description: Your answers to the server's own questions, each question once. The server says which are required.
       additionalProperties: false
       type: object
       required:
@@ -2132,20 +2224,26 @@ components:
       properties:
         description:
           $ref: '#/components/schemas/DescriptionFeature'
+          description: How long a profile's description may be, and so whether one is required.
         prompts:
           $ref: '#/components/schemas/PromptsFeature'
+          description: The server's own questions, answered in words.
         choices:
           items:
             $ref: '#/components/schemas/ChoicePrompt'
           type: array
           maxItems: 20
           title: Choices
+          description: "The server's multiple-choice prompts: gender, pronouns, what people are looking for, whatever a community needs."
         photos:
           $ref: '#/components/schemas/PhotosFeature'
+          description: How many photos a profile has, and how big they may be.
         selfie_pose:
           $ref: '#/components/schemas/SelfiePoseFeature'
+          description: "The selfie-pose video: a short recording of a pose the server picks. Off by default; on means required of everyone."
         socials:
           $ref: '#/components/schemas/SocialsFeature'
+          description: The platforms a person can give a contact on. Every profile needs at least one link.
       additionalProperties: false
       type: object
       required:
@@ -2172,6 +2270,7 @@ components:
             maxLength: 10000
           - type: 'null'
           title: Description
+          description: A new description, within the server's `profile.description` lengths. An empty one clears it, if the server allows that.
         choices:
           anyOf:
           - items:
@@ -2180,6 +2279,7 @@ components:
             maxItems: 20
           - type: 'null'
           title: Choices
+          description: Your answers to the multiple-choice prompts. This replaces all of them, and every prompt marked `required` must still be answered.
         shown_to:
           anyOf:
           - items:
@@ -2188,6 +2288,7 @@ components:
             maxItems: 20
           - type: 'null'
           title: Shown To
+          description: Who may see your profile. This replaces your rules; an empty list means no rule.
         filters:
           anyOf:
           - items:
@@ -2196,6 +2297,7 @@ components:
             maxItems: 20
           - type: 'null'
           title: Filters
+          description: Whose profiles you are shown. This replaces your rules; an empty list means no rule.
         socials:
           anyOf:
           - items:
@@ -2204,6 +2306,7 @@ components:
             maxItems: 20
           - type: 'null'
           title: Socials
+          description: Your social links. This replaces all of them, so send every one you want kept; at least one is needed.
         answers:
           anyOf:
           - items:
@@ -2212,6 +2315,7 @@ components:
             maxItems: 50
           - type: 'null'
           title: Answers
+          description: Your answers to the server's own questions. This replaces all of them, so send every one you want kept.
       additionalProperties: false
       type: object
       title: ProfileUpdate
@@ -2226,11 +2330,13 @@ components:
           minLength: 1
           pattern: ^[a-z0-9_-]+$
           title: Id
+          description: The question's permanent id. Answers point at it, so give a question a new id if its meaning changes.
         text:
           type: string
           maxLength: 200
           minLength: 1
           title: Text
+          description: "The question or sentence stem as people see it: 'A perfect Sunday is...'."
       additionalProperties: false
       type: object
       required:
@@ -2246,26 +2352,31 @@ components:
           type: array
           maxItems: 50
           title: Questions
+          description: The questions people can answer. With none, this feature is off.
         must_answer:
           items:
             type: string
           type: array
           title: Must Answer
+          description: The ids of the questions every profile must answer.
         min_answers:
           type: integer
           minimum: 0.0
           title: Min Answers
+          description: How many questions a profile must answer in all. The `must_answer` ones count towards it.
           default: 0
         min_length:
           type: integer
           minimum: 0.0
           title: Min Length
+          description: Fewest characters in one answer.
           default: 0
         max_length:
           type: integer
           maximum: 2000.0
           minimum: 1.0
           title: Max Length
+          description: Most characters in one answer.
           default: 300
       additionalProperties: false
       type: object
@@ -2285,27 +2396,33 @@ components:
         id:
           type: string
           title: Id
+          description: The profile's id, which is the same as its account's. It is what `POST /react` and `POST /hide` take.
         name:
           type: string
           title: Name
+          description: Their name. It is set once and never changes.
         description:
           type: string
           title: Description
+          description: What they wrote about themselves. Empty if they wrote nothing.
         answers:
           items:
             $ref: '#/components/schemas/Answer'
           type: array
           title: Answers
+          description: Their answers to the server's own questions.
         choices:
           items:
             $ref: '#/components/schemas/Choice'
           type: array
           title: Choices
+          description: Their answers to the server's multiple-choice prompts.
         photos:
           items:
             $ref: '#/components/schemas/Photo'
           type: array
           title: Photos
+          description: Their photos, in the order they were added. The first is the one shown on a card.
         selfie_pose:
           anyOf:
           - $ref: '#/components/schemas/SelfiePose'
@@ -2333,16 +2450,19 @@ components:
           maximum: 100000.0
           minimum: 1.0
           title: Limit
+          description: How many uses are allowed in the window.
         window_seconds:
           type: integer
           maximum: 604800.0
           minimum: 1.0
           title: Window Seconds
+          description: The length of the window uses are counted in, in seconds.
         cooldown_minutes:
           type: integer
           maximum: 43200.0
           minimum: 1.0
           title: Cooldown Minutes
+          description: How long, in minutes, the action is refused (429) once the limit is reached.
       additionalProperties: false
       type: object
       required:
@@ -2360,6 +2480,7 @@ components:
           description: Times this limit was reached in the last 7 days (today included).
         tripped_30d:
           $ref: '#/components/schemas/Stat'
+          description: Times this limit was reached in the last 30 days (today included).
         in_cooldown:
           $ref: '#/components/schemas/Stat'
           description: Clients in a cooldown for this action right now.
@@ -2420,6 +2541,7 @@ components:
         profile_id:
           type: string
           title: Profile Id
+          description: "The person to react to: the `id` of a profile in your deck or your admirers."
         reaction:
           $ref: '#/components/schemas/Reaction'
           description: The emoji to react with. Every reaction has one, and there is no default.
@@ -2434,6 +2556,9 @@ components:
         matched:
           type: boolean
           title: Matched
+          description: >-
+            True when you and they have each reacted to the other: this reaction made the match, or repeated one that already
+            existed.
         match:
           anyOf:
           - $ref: '#/components/schemas/Match'
@@ -2465,6 +2590,7 @@ components:
         emoji:
           type: string
           title: Emoji
+          description: "The emoji that was sent: exactly one."
       additionalProperties: false
       type: object
       required:
@@ -2477,6 +2603,7 @@ components:
           maxLength: 254
           pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
           title: Email
+          description: The address the account was made with. Nothing says whether it has an account.
       additionalProperties: false
       type: object
       required:
@@ -2578,26 +2705,37 @@ components:
         api_version:
           type: string
           title: Api Version
+          description: The version of this spec the server implements. Compare its major and minor parts with the client's own.
         server:
           $ref: '#/components/schemas/ServerSection'
+          description: Who runs this server, and how to reach them.
         profile:
           $ref: '#/components/schemas/ProfileFeatures'
+          description: What a profile has to contain. The server enforces it.
         deck:
           $ref: '#/components/schemas/DeckConfig'
+          description: The deck.
         admirers:
           $ref: '#/components/schemas/AdmirersConfig'
+          description: "Admirers: people who have reacted to you."
         accounts:
           $ref: '#/components/schemas/AccountsConfig'
+          description: Who may sign up, and how long an unconfirmed account is kept.
         age:
           $ref: '#/components/schemas/AgeConfig'
+          description: The minimum age, if the server has one.
         legal:
           $ref: '#/components/schemas/LegalPublic'
+          description: The legal documents the server defines, by their current version. The text is at `GET /legal/{document}`.
         sessions:
           $ref: '#/components/schemas/SessionsConfig'
+          description: How long a login lasts.
         rate_limits:
           $ref: '#/components/schemas/RateLimitsConfig'
+          description: The limits on how often things may be done.
         transparency:
           $ref: '#/components/schemas/TransparencyConfig'
+          description: Whether the server publishes statistics about itself, and how they are rounded.
       additionalProperties: false
       type: object
       required:
@@ -2621,11 +2759,13 @@ components:
           maxLength: 60
           minLength: 1
           title: Name
+          description: The community's name.
           default: Heart
         description:
           type: string
           maxLength: 500
           title: Description
+          description: A few words about the community. May be empty.
           default: ''
         abuse_contact:
           anyOf:
@@ -2653,6 +2793,7 @@ components:
         account_id:
           type: string
           title: Account Id
+          description: The id of the account that logged in, which is also the id of its profile.
         expires_at:
           type: string
           format: date-time
@@ -2750,9 +2891,11 @@ components:
         at_least:
           type: integer
           title: At Least
+          description: The count is this or more.
         fewer_than:
           type: integer
           title: Fewer Than
+          description: The count is less than this. (The count is in the range from `at_least` up to, not including, this.)
       additionalProperties: false
       type: object
       required:
@@ -2783,6 +2926,7 @@ components:
           - suspended
           - active
           title: Status
+          description: The account's status now.
         notified:
           type: boolean
           title: Notified
@@ -2799,11 +2943,13 @@ components:
           type: string
           format: date-time
           title: As Of
+          description: When these numbers were worked out.
         round_to:
           anyOf:
           - type: integer
           - type: 'null'
           title: Round To
+          description: The width of each range (`transparency.round_to` in `GET /config`). Null means the counts are exact.
         profiles:
           $ref: '#/components/schemas/Stat'
           description: People who have created a profile.
@@ -2812,25 +2958,31 @@ components:
           description: Profiles other people can see right now.
         active_7d:
           $ref: '#/components/schemas/Stat'
+          description: People who used the server at least once in the last 7 days (today included).
         active_30d:
           $ref: '#/components/schemas/Stat'
+          description: People who used the server at least once in the last 30 days (today included).
         new_profiles_30d:
           $ref: '#/components/schemas/Stat'
+          description: Profiles created in the last 30 days.
         matches:
           $ref: '#/components/schemas/Stat'
           description: Matches that exist now (hiding someone removes the match).
         matches_30d:
           $ref: '#/components/schemas/Stat'
+          description: Matches made in the last 30 days that still exist.
         hides_7d:
           $ref: '#/components/schemas/Stat'
           description: Pairs hidden in the last 7 days, counted from when statistics were switched on.
         hides_30d:
           $ref: '#/components/schemas/Stat'
+          description: Pairs hidden in the last 30 days, counted from when statistics were switched on.
         matches_ended_7d:
           $ref: '#/components/schemas/Stat'
           description: Hides that ended a match, last 7 days.
         matches_ended_30d:
           $ref: '#/components/schemas/Stat'
+          description: Hides that ended a match, last 30 days.
         suspended:
           $ref: '#/components/schemas/Stat'
           description: Accounts suspended right now.
@@ -2839,6 +2991,7 @@ components:
           description: Admin actions taken (suspensions, lifted suspensions, deletions, password changes).
         admin_actions_30d:
           $ref: '#/components/schemas/Stat'
+          description: Admin actions taken in the last 30 days (suspensions, lifted suspensions, deletions, password changes).
         rate_limits:
           additionalProperties:
             $ref: '#/components/schemas/RateLimitStats'

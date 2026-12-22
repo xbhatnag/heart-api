@@ -2,37 +2,48 @@
   "properties": {
     "api_version": {
       "type": "string",
-      "title": "Api Version"
+      "title": "Api Version",
+      "description": "The version of this spec the server implements. Compare its major and minor parts with the client's own."
     },
     "server": {
-      "$ref": "#/$defs/ServerSection"
+      "$ref": "#/$defs/ServerSection",
+      "description": "Who runs this server, and how to reach them."
     },
     "profile": {
-      "$ref": "#/$defs/ProfileFeatures"
+      "$ref": "#/$defs/ProfileFeatures",
+      "description": "What a profile has to contain. The server enforces it."
     },
     "deck": {
-      "$ref": "#/$defs/DeckConfig"
+      "$ref": "#/$defs/DeckConfig",
+      "description": "The deck."
     },
     "admirers": {
-      "$ref": "#/$defs/AdmirersConfig"
+      "$ref": "#/$defs/AdmirersConfig",
+      "description": "Admirers: people who have reacted to you."
     },
     "accounts": {
-      "$ref": "#/$defs/AccountsConfig"
+      "$ref": "#/$defs/AccountsConfig",
+      "description": "Who may sign up, and how long an unconfirmed account is kept."
     },
     "age": {
-      "$ref": "#/$defs/AgeConfig"
+      "$ref": "#/$defs/AgeConfig",
+      "description": "The minimum age, if the server has one."
     },
     "legal": {
-      "$ref": "#/$defs/LegalPublic"
+      "$ref": "#/$defs/LegalPublic",
+      "description": "The legal documents the server defines, by their current version. The text is at `GET /legal/{document}`."
     },
     "sessions": {
-      "$ref": "#/$defs/SessionsConfig"
+      "$ref": "#/$defs/SessionsConfig",
+      "description": "How long a login lasts."
     },
     "rate_limits": {
-      "$ref": "#/$defs/RateLimitsConfig"
+      "$ref": "#/$defs/RateLimitsConfig",
+      "description": "The limits on how often things may be done."
     },
     "transparency": {
-      "$ref": "#/$defs/TransparencyConfig"
+      "$ref": "#/$defs/TransparencyConfig",
+      "description": "Whether the server publishes statistics about itself, and how they are rounded."
     }
   },
   "additionalProperties": false,
@@ -58,7 +69,8 @@
     "AccountsConfig": {
       "properties": {
         "email": {
-          "$ref": "#/$defs/EmailRules"
+          "$ref": "#/$defs/EmailRules",
+          "description": "Which email addresses may sign up."
         },
         "unconfirmed_hours": {
           "type": "integer",
@@ -133,7 +145,8 @@
           "type": "string",
           "maxLength": 200,
           "minLength": 1,
-          "title": "Text"
+          "title": "Text",
+          "description": "What the prompt asks, as people see it: 'Pronouns', 'Looking for'."
         },
         "options": {
           "items": {
@@ -144,11 +157,13 @@
           "type": "array",
           "maxItems": 30,
           "minItems": 1,
-          "title": "Options"
+          "title": "Options",
+          "description": "What a person picks from, in the server's own words. They are matched ignoring capitals and stored as spelled here. An optional prompt can be left unanswered, so don't add \"prefer not to say\"."
         },
         "multiple": {
           "type": "boolean",
           "title": "Multiple",
+          "description": "Whether a person may pick more than one option (up to `max`, if it is set).",
           "default": false
         },
         "max": {
@@ -168,16 +183,19 @@
         "required": {
           "type": "boolean",
           "title": "Required",
+          "description": "Whether every profile must answer it. That excludes anyone the options don't describe, so require a prompt only with options broad enough for the community.",
           "default": false
         },
         "show_to": {
           "type": "boolean",
           "title": "Show To",
+          "description": "Whether people may use it to restrict who is shown their profile (`shown_to`).",
           "default": false
         },
         "filter": {
           "type": "boolean",
           "title": "Filter",
+          "description": "Whether people may use it to restrict whose profiles they are shown (`filters`).",
           "default": false
         }
       },
@@ -278,7 +296,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The Terms of Service: its current version, or null if this server has none."
         },
         "rules": {
           "anyOf": [
@@ -288,7 +307,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The Server Rules: their current version, or null if this server has none."
         },
         "privacy": {
           "anyOf": [
@@ -298,7 +318,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The Privacy Policy: its current version, or null if this server has none."
         }
       },
       "additionalProperties": false,
@@ -314,12 +335,14 @@
       "properties": {
         "version": {
           "type": "string",
-          "title": "Version"
+          "title": "Version",
+          "description": "The document's current version. Send it back to accept it; a new version has to be accepted again."
         },
         "updated_at": {
           "type": "string",
           "format": "date",
-          "title": "Updated At"
+          "title": "Updated At",
+          "description": "The date this version was published."
         }
       },
       "additionalProperties": false,
@@ -335,6 +358,7 @@
         "enabled": {
           "type": "boolean",
           "title": "Enabled",
+          "description": "Whether this server uses photos. If not, no photo can be added and none is required.",
           "default": true
         },
         "min": {
@@ -375,10 +399,12 @@
     "ProfileFeatures": {
       "properties": {
         "description": {
-          "$ref": "#/$defs/DescriptionFeature"
+          "$ref": "#/$defs/DescriptionFeature",
+          "description": "How long a profile's description may be, and so whether one is required."
         },
         "prompts": {
-          "$ref": "#/$defs/PromptsFeature"
+          "$ref": "#/$defs/PromptsFeature",
+          "description": "The server's own questions, answered in words."
         },
         "choices": {
           "items": {
@@ -386,16 +412,20 @@
           },
           "type": "array",
           "maxItems": 20,
-          "title": "Choices"
+          "title": "Choices",
+          "description": "The server's multiple-choice prompts: gender, pronouns, what people are looking for, whatever a community needs."
         },
         "photos": {
-          "$ref": "#/$defs/PhotosFeature"
+          "$ref": "#/$defs/PhotosFeature",
+          "description": "How many photos a profile has, and how big they may be."
         },
         "selfie_pose": {
-          "$ref": "#/$defs/SelfiePoseFeature"
+          "$ref": "#/$defs/SelfiePoseFeature",
+          "description": "The selfie-pose video: a short recording of a pose the server picks. Off by default; on means required of everyone."
         },
         "socials": {
-          "$ref": "#/$defs/SocialsFeature"
+          "$ref": "#/$defs/SocialsFeature",
+          "description": "The platforms a person can give a contact on. Every profile needs at least one link."
         }
       },
       "additionalProperties": false,
@@ -417,13 +447,15 @@
           "maxLength": 40,
           "minLength": 1,
           "pattern": "^[a-z0-9_-]+$",
-          "title": "Id"
+          "title": "Id",
+          "description": "The question's permanent id. Answers point at it, so give a question a new id if its meaning changes."
         },
         "text": {
           "type": "string",
           "maxLength": 200,
           "minLength": 1,
-          "title": "Text"
+          "title": "Text",
+          "description": "The question or sentence stem as people see it: 'A perfect Sunday is...'."
         }
       },
       "additionalProperties": false,
@@ -443,25 +475,29 @@
           },
           "type": "array",
           "maxItems": 50,
-          "title": "Questions"
+          "title": "Questions",
+          "description": "The questions people can answer. With none, this feature is off."
         },
         "must_answer": {
           "items": {
             "type": "string"
           },
           "type": "array",
-          "title": "Must Answer"
+          "title": "Must Answer",
+          "description": "The ids of the questions every profile must answer."
         },
         "min_answers": {
           "type": "integer",
           "minimum": 0.0,
           "title": "Min Answers",
+          "description": "How many questions a profile must answer in all. The `must_answer` ones count towards it.",
           "default": 0
         },
         "min_length": {
           "type": "integer",
           "minimum": 0.0,
           "title": "Min Length",
+          "description": "Fewest characters in one answer.",
           "default": 0
         },
         "max_length": {
@@ -469,6 +505,7 @@
           "maximum": 2000.0,
           "minimum": 1.0,
           "title": "Max Length",
+          "description": "Most characters in one answer.",
           "default": 300
         }
       },
@@ -490,19 +527,22 @@
           "type": "integer",
           "maximum": 100000.0,
           "minimum": 1.0,
-          "title": "Limit"
+          "title": "Limit",
+          "description": "How many uses are allowed in the window."
         },
         "window_seconds": {
           "type": "integer",
           "maximum": 604800.0,
           "minimum": 1.0,
-          "title": "Window Seconds"
+          "title": "Window Seconds",
+          "description": "The length of the window uses are counted in, in seconds."
         },
         "cooldown_minutes": {
           "type": "integer",
           "maximum": 43200.0,
           "minimum": 1.0,
-          "title": "Cooldown Minutes"
+          "title": "Cooldown Minutes",
+          "description": "How long, in minutes, the action is refused (429) once the limit is reached."
         }
       },
       "additionalProperties": false,
@@ -648,12 +688,14 @@
           "maxLength": 60,
           "minLength": 1,
           "title": "Name",
+          "description": "The community's name.",
           "default": "Heart"
         },
         "description": {
           "type": "string",
           "maxLength": 500,
           "title": "Description",
+          "description": "A few words about the community. May be empty.",
           "default": ""
         },
         "abuse_contact": {
