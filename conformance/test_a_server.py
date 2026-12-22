@@ -17,7 +17,7 @@ def test_server_info_is_public_and_matches_the_schema(api, server_schema):
 
 def test_a_server_publishes_only_the_published_settings(info):
     assert set(info) == {"api_version", "server", "profile", "dating_pool", "admirers", "accounts", "age",
-                         "sessions", "rate_limits", "transparency"}
+                         "sessions", "transparency"}
     text = json.dumps(info).lower()
     for operational in ("smtp", "data_dir", "storage", "forwarded", "scrypt"):
         assert operational not in text
@@ -90,10 +90,8 @@ def test_the_minimum_age_is_null_or_between_13_and_99(info):
     assert info["age"]["minimum"] is None or 13 <= info["age"]["minimum"] <= 99
 
 
-def test_rate_limits_are_published_per_action(info):
-    assert set(info["rate_limits"]) == {"login", "signup", "upload", "react", "email_code", "password_reset"}
-    for rule in filter(None, info["rate_limits"].values()):
-        assert set(rule) == {"limit", "window_seconds", "cooldown_minutes"} and rule["limit"] >= 1
+def test_rate_limits_are_not_published(info):
+    assert "rate_limits" not in info  # they are only seen in the X-RateLimit-* headers of limited requests
 
 
 def test_the_abuse_contact_is_an_email_address_or_null(info):

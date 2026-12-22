@@ -151,7 +151,7 @@ def build_profile(info: dict, n: int) -> dict:
 
     body["answers"] = [{"question_id": q["id"], "text": answer_to(q)} for q in chosen]
     body["choices"] = [
-        {"prompt_id": c["id"], "values": [c["options"][0]]} for c in profile["choices"] if c["required"]
+        {"prompt_id": c["id"], "values": c["options"][: c["min"]]} for c in profile["choices"] if c["min"] > 0  # (a min above 0: required)
     ]
     return body
 

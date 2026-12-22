@@ -39,10 +39,32 @@ class SpecWatch:
         except Exception as error:  # a checking bug must not look like a server failure in whichever test was running
             self.problems.add(f"the checker itself failed on {response.request.method} {response.request.url.path}: {error!r}")
 
+    def check_rate_limit_headers(self, response, where: str) -> None:
+        """Rate limits are only ever seen in these headers (the spec's `info.description`): all three together, well formed,
+        and on every 429, which can only come from a limit."""
+        names = ("x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset")
+        present = [name for name in names if name in response.headers]
+        if response.status_code == 429 and len(present) != 3:
+            self.problems.add(f"{where}: a 429 must carry X-RateLimit-Limit, -Remaining and -Reset (it has {present or 'none'})")
+        if not present or len(present) == 3 and self.rate_limit_headers_are_valid(response.headers):
+            return
+        if len(present) != 3:
+            self.problems.add(f"{where}: X-RateLimit-* headers come all three together (only {present})")
+        else:
+            self.problems.add(f"{where}: malformed X-RateLimit-* headers: {[response.headers[n] for n in names]}")
+
+    @staticmethod
+    def rate_limit_headers_are_valid(headers) -> bool:
+        limit, remaining, reset = (headers["x-ratelimit-limit"], headers["x-ratelimit-remaining"], headers["x-ratelimit-reset"])
+        if not (limit.isdigit() and remaining.isdigit()) or not 1 <= int(limit) or int(remaining) > int(limit):
+            return False
+        return re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z", reset) is not None
+
     def check(self, response) -> None:
         self.seen += 1
         method, path, status = response.request.method.lower(), response.request.url.path, response.status_code
         where = f"{method.upper()} {path} -> {status}"
+        self.check_rate_limit_headers(response, where)
         for pattern, template, operations in self.routes:
             if pattern.match(path):
                 break

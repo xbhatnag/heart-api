@@ -119,8 +119,22 @@ def test_an_unknown_choice_prompt_or_option_is_refused(people, info):
         assert people[0].patch("/me/profile", json={"choices": bad}).status_code == 422
 
 
+def test_a_prompt_takes_between_min_and_max_options(people, info):
+    prompts = info["profile"]["choices"]
+    if not prompts:
+        pytest.skip("this server has no choice prompts")
+    for prompt in prompts:
+        assert 0 <= prompt["min"] <= prompt["max"] <= len(prompt["options"])
+        if prompt["max"] < len(prompt["options"]):  # one more than allowed is refused
+            too_many = [{"prompt_id": prompt["id"], "values": prompt["options"][: prompt["max"] + 1]}]
+            assert people[0].patch("/me/profile", json={"choices": too_many}).status_code == 422
+        if prompt["min"] > 1:  # one fewer than needed is refused
+            too_few = [{"prompt_id": prompt["id"], "values": prompt["options"][: prompt["min"] - 1]}]
+            assert people[0].patch("/me/profile", json={"choices": too_few}).status_code == 422
+
+
 def test_choices_are_matched_ignoring_capitals_and_kept_as_the_server_spells_them(people, info):
-    prompts = [p for p in info["profile"]["choices"] if not p["required"] and not p["multiple"]]
+    prompts = [p for p in info["profile"]["choices"] if p["min"] == 0 and p["max"] == 1]
     if not prompts:
         pytest.skip("no optional single-choice prompt here")
     person, prompt = people[0], prompts[0]

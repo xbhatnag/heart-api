@@ -33,10 +33,6 @@
       "$ref": "#/$defs/SessionsConfig",
       "description": "How long a login lasts."
     },
-    "rate_limits": {
-      "$ref": "#/$defs/RateLimitsConfig",
-      "description": "The limits on how often things may be done."
-    },
     "transparency": {
       "$ref": "#/$defs/TransparencyConfig",
       "description": "Whether the server publishes statistics about itself, and how they are rounded."
@@ -53,7 +49,6 @@
     "accounts",
     "age",
     "sessions",
-    "rate_limits",
     "transparency"
   ],
   "title": "ServerConfig",
@@ -155,31 +150,21 @@
           "title": "Options",
           "description": "What a person picks from, in the server's own words. They are matched ignoring capitals and stored as spelled here. An optional prompt can be left unanswered, so don't add \"prefer not to say\"."
         },
-        "multiple": {
-          "type": "boolean",
-          "title": "Multiple",
-          "description": "Whether a person may pick more than one option (up to `max`, if it is set).",
-          "default": false
+        "min": {
+          "type": "integer",
+          "maximum": 30.0,
+          "minimum": 0.0,
+          "title": "Min",
+          "description": "The fewest options a person must choose. 0 means the prompt is optional. 1 or more requires it, and that many options: that excludes anyone the options don't describe, so require a prompt only with options broad enough for the community.",
+          "default": 0
         },
         "max": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "maximum": 30.0,
-              "minimum": 1.0
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "type": "integer",
+          "maximum": 30.0,
+          "minimum": 1.0,
           "title": "Max",
-          "description": "With `multiple`: the most a person may choose."
-        },
-        "required": {
-          "type": "boolean",
-          "title": "Required",
-          "description": "Whether every profile must answer it. That excludes anyone the options don't describe, so require a prompt only with options broad enough for the community.",
-          "default": false
+          "description": "The most options a person may choose. 1 makes it a single choice (a client shows radio buttons); more makes it a multiple choice (checkboxes). More than the number of options is the same as all of them.",
+          "default": 1
         },
         "show_to": {
           "type": "boolean",
@@ -200,9 +185,8 @@
         "id",
         "text",
         "options",
-        "multiple",
+        "min",
         "max",
-        "required",
         "show_to",
         "filter"
       ],
@@ -440,122 +424,6 @@
       ],
       "title": "PromptsFeature",
       "description": "Questions and unfinished sentences people answer in their own words. Off while `questions` is empty.\nA question with a `min_length` above 0 is one every profile answers; `min_answers` is how many in total\n(it counts those ones). Each question sets its own `min_length` and `max_length`."
-    },
-    "RateLimit": {
-      "properties": {
-        "limit": {
-          "type": "integer",
-          "maximum": 100000.0,
-          "minimum": 1.0,
-          "title": "Limit",
-          "description": "How many uses are allowed in the window."
-        },
-        "window_seconds": {
-          "type": "integer",
-          "maximum": 604800.0,
-          "minimum": 1.0,
-          "title": "Window Seconds",
-          "description": "The length of the window uses are counted in, in seconds."
-        },
-        "cooldown_minutes": {
-          "type": "integer",
-          "maximum": 43200.0,
-          "minimum": 1.0,
-          "title": "Cooldown Minutes",
-          "description": "How long, in minutes, the action is refused (429) once the limit is reached."
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "limit",
-        "window_seconds",
-        "cooldown_minutes"
-      ],
-      "title": "RateLimit",
-      "description": "At most `limit` uses in `window_seconds`; reaching it starts a cooldown of `cooldown_minutes`, during\nwhich the action gets a 429 with Retry-After. When the cooldown ends the count starts again from zero."
-    },
-    "RateLimitsConfig": {
-      "properties": {
-        "login": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RateLimit"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Login attempts (accounts and admin)."
-        },
-        "signup": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RateLimit"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Account creations."
-        },
-        "upload": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RateLimit"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Photo uploads."
-        },
-        "react": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RateLimit"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "New reactions. Repeating a reaction, and hiding, are free."
-        },
-        "email_code": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RateLimit"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Confirmation codes sent to an address."
-        },
-        "password_reset": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RateLimit"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Password-reset requests."
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "login",
-        "signup",
-        "upload",
-        "react",
-        "email_code",
-        "password_reset"
-      ],
-      "title": "RateLimitsConfig",
-      "description": "One limit per action; null means no limit. Limits that count people without an account (login, signup,\npassword reset) count by network address; the others count by account or email address."
     },
     "SelfiePoseFeature": {
       "properties": {
