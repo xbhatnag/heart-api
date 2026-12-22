@@ -918,10 +918,10 @@ paths:
         accounts, what the admin has done, and, for each rate-limited action, how often its limit was hit and how many
         callers are cooling down now.
 
-        **Every count is a range**, `at_least` up to (but not including) `fewer_than`, so that a small number can't single
-        people out. The range is `round_to` wide, a number the server chooses and also publishes in `GET /config`. A server can
-        instead publish exact counts (`round_to` is null), and then each range is one wide. `as_of` says when the numbers were
-        worked out. Counts of hides and of matches ended only go back to when the server switched statistics on.
+        **Every count is rounded down**, to a multiple of `round_to`, so that a small number can't single people out. A count
+        of 30 with a `round_to` of 10 means "at least 30, fewer than 40". `round_to` is a number the server chooses and also
+        publishes in `GET /config`. A server can instead publish exact counts (`round_to` is null). `as_of` says when the
+        numbers were worked out. Counts of hides and of matches ended only go back to when the server switched statistics on.
       operationId: get_transparency_transparency_get
       responses:
         '200':
@@ -2470,14 +2470,20 @@ components:
     RateLimitStats:
       properties:
         tripped_7d:
-          $ref: '#/components/schemas/Stat'
-          description: Times this limit was reached in the last 7 days (today included).
+          type: integer
+          minimum: 0
+          title: Tripped 7D
+          description: Times this limit was reached in the last 7 days (today included). A count, rounded down (see `Transparency`).
         tripped_30d:
-          $ref: '#/components/schemas/Stat'
-          description: Times this limit was reached in the last 30 days (today included).
+          type: integer
+          minimum: 0
+          title: Tripped 30D
+          description: Times this limit was reached in the last 30 days (today included). A count, rounded down (see `Transparency`).
         in_cooldown:
-          $ref: '#/components/schemas/Stat'
-          description: Clients in a cooldown for this action right now.
+          type: integer
+          minimum: 0
+          title: In Cooldown
+          description: Clients in a cooldown for this action right now. A count, rounded down (see `Transparency`).
       additionalProperties: false
       type: object
       required:
@@ -2880,25 +2886,6 @@ components:
       description: >-
         Social links are how matched people reach each other, so every profile needs at least one. They are shown only to
         people who match: never on a card in a deck.
-    Stat:
-      properties:
-        at_least:
-          type: integer
-          title: At Least
-          description: The count is this or more.
-        fewer_than:
-          type: integer
-          title: Fewer Than
-          description: The count is less than this. (The count is in the range from `at_least` up to, not including, this.)
-      additionalProperties: false
-      type: object
-      required:
-      - at_least
-      - fewer_than
-      title: Stat
-      description: |-
-        A count: somewhere in this range (the server's `round_to` wide), or exact on a server that publishes
-        exact counts, where the range is one wide (`fewer_than` is `at_least` + 1).
     Suspend:
       properties:
         note:
@@ -2943,48 +2930,76 @@ components:
           - type: integer
           - type: 'null'
           title: Round To
-          description: The width of each range (`transparency.round_to` in `GET /config`). Null means the counts are exact.
+          description: The width of the range each count is in (`transparency.round_to` in `GET /config`). Null means the counts are exact.
         profiles:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Profiles
           description: People who have created a profile.
         visible_profiles:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Visible Profiles
           description: Profiles other people can see right now.
         active_7d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Active 7D
           description: People who used the server at least once in the last 7 days (today included).
         active_30d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Active 30D
           description: People who used the server at least once in the last 30 days (today included).
         new_profiles_30d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: New Profiles 30D
           description: Profiles created in the last 30 days.
         matches:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Matches
           description: Matches that exist now (hiding someone removes the match).
         matches_30d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Matches 30D
           description: Matches made in the last 30 days that still exist.
         hides_7d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Hides 7D
           description: Pairs hidden in the last 7 days, counted from when statistics were switched on.
         hides_30d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Hides 30D
           description: Pairs hidden in the last 30 days, counted from when statistics were switched on.
         matches_ended_7d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Matches Ended 7D
           description: Hides that ended a match, last 7 days.
         matches_ended_30d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Matches Ended 30D
           description: Hides that ended a match, last 30 days.
         suspended:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Suspended
           description: Accounts suspended right now.
         admin_actions_7d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Admin Actions 7D
           description: Admin actions taken (suspensions, lifted suspensions, deletions, password changes).
         admin_actions_30d:
-          $ref: '#/components/schemas/Stat'
+          type: integer
+          minimum: 0
+          title: Admin Actions 30D
           description: Admin actions taken in the last 30 days (suspensions, lifted suspensions, deletions, password changes).
         rate_limits:
           additionalProperties:
@@ -3013,7 +3028,12 @@ components:
       - admin_actions_30d
       - rate_limits
       title: Transparency
-      description: Statistics about the whole server. Nothing here is about any one person.
+      description: |-
+        Statistics about the whole server. Nothing here is about any one person.
+
+        Every count is the real number rounded down to a multiple of `round_to`, so it means "at least this many, and fewer
+        than this plus `round_to`". With `round_to` 10, a count of 30 is anywhere from 30 to 39. When `round_to` is null the
+        counts are exact.
     TransparencyConfig:
       properties:
         enabled:
@@ -3032,7 +3052,7 @@ components:
           - type: 'null'
           title: Round To
           description: >-
-            Every statistic is published as a range of this width, so no count is exact and a small group can't be picked
+            Every statistic is rounded down to a multiple of this, so no count is exact and a small group can't be picked
             out. At least 5. Null publishes EXACT counts instead, where a small number can single people out. The server says
             so in GET /config, so it can't be hidden.
           default: 10

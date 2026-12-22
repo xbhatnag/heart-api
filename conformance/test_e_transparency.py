@@ -20,24 +20,22 @@ def stats(api, info):
     return api.http.get("/transparency").json()
 
 
-def test_every_number_is_a_range_of_the_published_width(api, info):
+def test_every_number_is_rounded_down_to_the_published_width(api, info):
     data = stats(api, info)
     width = info["transparency"]["round_to"]
     assert data["round_to"] == width
     for name in STATS:
-        stat = data[name]
-        assert set(stat) == {"at_least", "fewer_than"}
-        if width is None:
-            assert stat["fewer_than"] == stat["at_least"] + 1  # exact: a range one wide
-        else:
-            assert stat["at_least"] % width == 0 and stat["fewer_than"] == stat["at_least"] + width
-            assert width >= 5
+        count = data[name]
+        assert type(count) is int and count >= 0
+        if width is not None:
+            assert count % width == 0 and width >= 5  # a multiple of the width: the count is in [count, count + width)
 
 
 def test_the_pool_is_counted(api, info, people):
     data = stats(api, info)
-    assert data["profiles"]["fewer_than"] > len(people) - 1  # every account in the pool has a profile
-    assert data["visible_profiles"]["fewer_than"] >= 1
+    width = data["round_to"] or 1  # a count of c is published as c rounded down to a multiple of the width
+    assert data["profiles"] + width > len(people) - 1  # every account in the pool has a profile (so the count is at least that)
+    assert data["visible_profiles"] + width >= 1
 
 
 def test_rate_limit_statistics_cover_the_actions_the_server_limits(api, info):

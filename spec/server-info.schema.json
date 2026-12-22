@@ -785,7 +785,7 @@
             }
           ],
           "title": "Round To",
-          "description": "Every statistic is published as a range of this width, so no count is exact and a small group can't be picked out. At least 5. Null publishes EXACT counts instead, where a small number can single people out. The server says so in GET /config, so it can't be hidden.",
+          "description": "Every statistic is rounded down to a multiple of this, so no count is exact and a small group can't be picked out. At least 5. Null publishes EXACT counts instead, where a small number can single people out. The server says so in GET /config, so it can't be hidden.",
           "default": 10
         }
       },
