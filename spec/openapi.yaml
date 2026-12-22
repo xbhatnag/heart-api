@@ -466,6 +466,8 @@ paths:
         - `selfie_pose_missing`: the server uses selfie-pose videos and you haven't made yours (stage 3).
         - `complete`: you have a profile, a confirmed email, and everything the server requires. **Until you are complete you
           are hidden from everyone and can't use the dating pool, react or hide.**
+        - `paused` and `resume_at`: you are on a break (`PATCH /me/profile`): you aren't found and have no dating pool, but
+          your admirers and matches are untouched. `resume_at` is the earliest you may resume.
 
         `complete` is worked out from the current state each time, so it can become false again: deleting a photo below the
         minimum does it, and so does a server raising its photo minimum or turning on selfie-pose videos.
@@ -552,6 +554,15 @@ paths:
 
         `name` can't be changed (409 `name_locked`, with nothing applied); sending the same name is fine. A person with no
         profile yet gets a 404: create one with `PUT /me/profile`.
+
+        **Taking a break.** `paused: true` stops you being found and finding people, without touching your profile, your
+        admirers or your matches. It removes you at once from every dating pool you are in (`GET /dating-pool`), and
+        **returning does not put you back in them**: a place that is dropped is never refilled, so you can only turn up in
+        pools drawn after you come back. While paused you have no dating pool of your own (`403 paused`) and can react only to
+        someone who has already reacted to you; your admirers and your matches carry on as they were. `paused: false` ends it,
+        but not before `profile.pause.min_hours` (`GET /config`) have passed since you paused: until then it is a 409
+        `pause_active` with `resume_at`, and nothing else in the request is applied. Pausing when paused, or resuming when
+        not, changes nothing. `GET /me` has `paused` and `resume_at`.
       operationId: patch_profile_me_profile_patch
       requestBody:
         content:
@@ -569,7 +580,9 @@ paths:
         '404':
           description: You haven't created a profile yet.
         '409':
-          description: That isn't your name, and a name can't be changed (`name_locked`).
+          description: >-
+            That isn't your name, and a name can't be changed (`name_locked`), or you tried to resume before the minimum
+            break had passed (`pause_active`, with `resume_at`).
         '422':
           description: Something the server requires is missing or not allowed.
       security:
@@ -785,8 +798,9 @@ paths:
         at random. It is stable: every request returns the same people in the same order, on any device, until you have decided
         on every one of them by reacting (`POST /react`) or hiding (`POST /hide`). Only then does the next request draw the next
         dating pool: there is no way to ask for it early. People who drop out on their own (they hid you, were suspended or deleted, or
-        a choice rule now keeps you apart) free their place and count as decided. An empty list means nobody is available.
-        Hidden pairs, people you already reacted to, people who have reacted to you (they are your admirers: see `GET /admirers`),
+        a choice rule now keeps you apart) free their place and count as decided. So do people who pause (`PATCH /me/profile`):
+        they leave every pool at once and are not put back when they return. While you are paused you have no dating pool
+        (`403 paused`). An empty list means nobody is available. Hidden pairs, people you already reacted to, people who have reacted to you (they are your admirers: see `GET /admirers`),
         and people the choice rules keep apart are never in a dating pool.
       operationId: get_dating_pool_dating_pool_get
       responses:
@@ -800,7 +814,9 @@ paths:
                 type: array
                 title: Response Get Dating Pool Dating Pool Get
         '403':
-          description: Your profile isn't complete yet (`profile_incomplete`, with what's missing).
+          description: >-
+            Your profile isn't complete yet (`profile_incomplete`, with what's missing), or you are paused (`paused`, with
+            `resume_at`).
       security:
       - HTTPBearer: []
   /admirers:
@@ -815,7 +831,8 @@ paths:
         one of them by reacting back (`POST /react`, which is a match) or hiding (`POST /hide`). Only then does the next request
         draw a new random batch, so other admirers wait until the batch is cleared. People who drop out on their own (they
         hid you, were suspended or deleted, or a choice rule now keeps you apart) free their place and count as decided. An
-        empty list means nobody is waiting. Someone who has reacted to you is shown here and not in your dating pool.
+        empty list means nobody is waiting. Someone who has reacted to you is shown here and not in your dating pool. Pausing
+        changes nothing here, for you or for the people who reacted to you.
       operationId: get_admirers_admirers_get
       responses:
         '200':
@@ -840,7 +857,7 @@ paths:
         Every reaction is an emoji, and the client chooses it: any single emoji will do, and a reaction without one is refused.
         A reaction to someone who has already reacted to you is a match. Until then they can see it: you are one of their
         admirers (`GET /admirers`). Repeating the same reaction is harmless; the first one stands (a different emoji is a
-        409).
+        409). While you are paused (`PATCH /me/profile`) you can react only to someone who has already reacted to you.
       operationId: react_react_post
       requestBody:
         content:
@@ -856,9 +873,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReactResult'
         '403':
-          description: Your profile isn't complete yet.
+          description: Your profile isn't complete yet, or you are paused and they haven't reacted to you (`paused`).
         '404':
-          description: No such profile, or you can't see it.
+          description: No such profile, or you can't see it (a paused person is seen only by people they reacted to).
         '409':
           description: You already reacted to them with a different emoji.
         '429':
@@ -2015,6 +2032,21 @@ components:
             True once the profile exists and has what the server requires: its photos and, where required, the selfie-pose
             video (your email is confirmed by then, or you couldn't log in). Until then you're hidden from others and can't
             use the dating pool.
+        paused:
+          type: boolean
+          title: Paused
+          description: >-
+            True while you are taking a break: nobody finds you in a dating pool and you have none of your own. Your admirers
+            and matches are untouched. See `PATCH /me/profile`.
+        resume_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Resume At
+          description: >-
+            While paused, the earliest moment you may resume (`profile.pause.min_hours` after you paused). Null when you are
+            not paused. It is not resumed automatically: you resume when you choose to, from then on.
       additionalProperties: false
       type: object
       required:
@@ -2033,6 +2065,8 @@ components:
       - selfie_pose
       - selfie_pose_missing
       - complete
+      - paused
+      - resume_at
       title: Me
     PasswordChange:
       properties:
@@ -2097,6 +2131,26 @@ components:
       required:
       - id
       title: Photo
+    PauseFeature:
+      properties:
+        min_hours:
+          type: integer
+          maximum: 2160.0
+          minimum: 0.0
+          title: Min Hours
+          description: >-
+            The shortest break, in hours. Once paused, a person can't resume until this has passed. It stops pausing and
+            resuming over and over, which pulls someone out of other people's dating pools each time (and a place that is
+            dropped is never refilled). 0 means they can resume at once.
+          default: 24
+      additionalProperties: false
+      type: object
+      required:
+      - min_hours
+      title: PauseFeature
+      description: >-
+        A person can take a break: they stop being found, and stop finding people, without losing their profile, their
+        admirers or their matches. Every server offers it. These are the terms.
     PhotosFeature:
       properties:
         min:
@@ -2218,6 +2272,9 @@ components:
         socials:
           $ref: '#/components/schemas/SocialsFeature'
           description: The platforms a person can give a contact on. Every profile needs at least one link.
+        pause:
+          $ref: '#/components/schemas/PauseFeature'
+          description: The terms of taking a break from the dating pool. Every server offers it.
       additionalProperties: false
       type: object
       required:
@@ -2227,6 +2284,7 @@ components:
       - photos
       - selfie_pose
       - socials
+      - pause
       title: ProfileFeatures
     ProfileUpdate:
       properties:
@@ -2290,6 +2348,14 @@ components:
           - type: 'null'
           title: Answers
           description: Your answers to the server's own questions. This replaces all of them, so send every one you want kept.
+        paused:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Paused
+          description: >-
+            True to take a break: you are removed from other people's current dating pools, and returning does not put you back
+            in them. False to resume, which is refused until the server's minimum break has passed.
       additionalProperties: false
       type: object
       title: ProfileUpdate
@@ -2841,7 +2907,7 @@ components:
           type: integer
           minimum: 0
           title: Visible Profiles
-          description: Profiles other people can see right now.
+          description: Profiles other people can see right now (not counting people who are paused).
         active_7d:
           type: integer
           minimum: 0

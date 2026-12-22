@@ -265,6 +265,25 @@
       ],
       "title": "EmailRules"
     },
+    "PauseFeature": {
+      "properties": {
+        "min_hours": {
+          "type": "integer",
+          "maximum": 2160.0,
+          "minimum": 0.0,
+          "title": "Min Hours",
+          "description": "The shortest break, in hours. Once paused, a person can't resume until this has passed. It stops pausing and resuming over and over, which pulls someone out of other people's dating pools each time (and a place that is dropped is never refilled). 0 means they can resume at once.",
+          "default": 24
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "min_hours"
+      ],
+      "title": "PauseFeature",
+      "description": "A person can take a break: they stop being found, and stop finding people, without losing their profile, their admirers or their matches. Every server offers it. These are the terms."
+    },
     "PhotosFeature": {
       "properties": {
         "min": {
@@ -331,6 +350,10 @@
         "socials": {
           "$ref": "#/$defs/SocialsFeature",
           "description": "The platforms a person can give a contact on. Every profile needs at least one link."
+        },
+        "pause": {
+          "$ref": "#/$defs/PauseFeature",
+          "description": "The terms of taking a break from the dating pool. Every server offers it."
         }
       },
       "additionalProperties": false,
@@ -341,7 +364,8 @@
         "choices",
         "photos",
         "selfie_pose",
-        "socials"
+        "socials",
+        "pause"
       ],
       "title": "ProfileFeatures"
     },
