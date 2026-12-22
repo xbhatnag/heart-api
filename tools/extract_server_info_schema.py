@@ -6,7 +6,7 @@ belongs to the API (photo counts, questions, legal documents, rate limits...). A
 
     python tools/extract_server_info_schema.py spec/openapi.yaml spec/server-info.schema.json
 
-It is derived from spec/openapi.yaml (the source of truth), so run it after changing the `ServerInfo` schema there.
+It is derived from spec/openapi.yaml (the source of truth), so run it after changing the `ServerConfig` schema there.
 Needs PyYAML.
 """
 
@@ -49,11 +49,11 @@ def rewrite(node):
 
 def main(source: str, target: str) -> None:
     schemas = yaml.safe_load(open(source))["components"]["schemas"]
-    names = reachable(schemas, "ServerInfo")
-    root = rewrite(schemas["ServerInfo"])
+    names = reachable(schemas, "ServerConfig")
+    root = rewrite(schemas["ServerConfig"])
     root["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     root["$id"] = "https://heart.example/server-info.schema.json"
-    root["$defs"] = {n: rewrite(schemas[n]) for n in sorted(names - {"ServerInfo"})}
+    root["$defs"] = {n: rewrite(schemas[n]) for n in sorted(names - {"ServerConfig"})}
     with open(target, "w", encoding="utf-8") as f:
         json.dump(root, f, indent=2)
         f.write("\n")

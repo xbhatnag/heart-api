@@ -9,8 +9,7 @@ openapi: 3.1.0
 info:
   title: Heart
   description: >-
-    An open-source intimacy API: accounts, profiles, a deck, reactions and matches, and what a server chooses to offer, declared
-    in GET /config.
+    Heart is an API for online dating that encourage fairness, transparency, honesty, safety and true connection. 
   version: 0.1.0
 paths:
   /config:
@@ -18,19 +17,36 @@ paths:
       tags:
       - server
       summary: What this server offers and requires
+      description: |
+        The server's whole public declaration: everything about how this particular community has chosen to run Heart that a
+        client needs to know. **This endpoint needs no login**, so a client can read it before a person has an account, and it
+        is the first thing a client should ask for.
+
+        **What is not here.** A server's operational settings (where it stores data, how it sends email, whether it sits
+        behind a proxy) are its own business and are never published.
       operationId: server_info_server_get
       responses:
         '200':
-          description: Successful Response
+          description: The server's declaration.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServerInfo'
+                $ref: '#/components/schemas/ServerConfig'
   /legal/{document}:
     get:
       tags:
       - server
       summary: A legal document (Markdown)
+      description: |
+        The full text of one of the server's legal documents, as Markdown, with its current `version` and `updated_at`.
+        `document` is `terms`, `rules` or `privacy`. A server defines whichever of them it wants: `legal` in `GET /config` says
+        which, and gives each one's current version without the text.
+
+        **It needs no login**, so people can read the documents before they sign up. Signing up means accepting every
+        document the server defines, by sending its current `version` back (`accepted` in `POST /accounts`), and a server that
+        later changes a document asks everyone to accept the new version (`POST /me/acceptances`).
+
+        A document the server doesn't define is a 404.
       operationId: legal_document_legal__document__get
       parameters:
       - name: document
@@ -61,6 +77,26 @@ paths:
       tags:
       - accounts
       summary: Create an account
+      description: |
+        Stage 1 of joining: make an account with an email address and a password (8 to 128 characters). **It needs no login.**
+        The account can't be used yet. A six-digit code is emailed to the address, and `POST /accounts/confirm` with that code
+        finishes this stage. After that the person logs in (`POST /sessions`) and builds a profile (`PUT /me/profile`).
+
+        What the server checks, in this order. Anything that fails creates nothing:
+
+        - **Rate limit** (`signup`, by network address): 429.
+        - **Email domain.** If the server restricts them (`accounts.email.allowed_domains` in `GET /config`), the address must
+          be at one of them: 422.
+        - **Legal documents.** Every document the server defines must be accepted by sending its current `version` in
+          `accepted`. A missing one is a 422. One that has changed since the person read it is a 409 `legal_changed`, with the
+          names in `changed`: they should read it again.
+        - **Minimum age.** If the server sets one (`age.minimum`), `birth_date` is required. The age is worked out and compared,
+          and the date is thrown away: it is never stored or logged. Younger than the minimum is a 403 `too_young`, with
+          `minimum_age`.
+        - **The address.** One that already has a *confirmed* account is a 409 `email_in_use`. One with only an unconfirmed
+          account doesn't block its real owner: the old claim is replaced. Codes are limited per address (`email_code`).
+
+        The code works for 15 minutes. An account that is never confirmed is deleted after `accounts.unconfirmed_hours`.
       operationId: create_account_accounts_post
       requestBody:
         content:
@@ -88,6 +124,16 @@ paths:
       tags:
       - accounts
       summary: Confirm your email with the emailed code
+      description: |
+        Confirms the address with the six-digit code that was emailed when the account was created (or by
+        `POST /accounts/resend`), which finishes stage 1: the account can now log in. **It needs no login**, and it doesn't
+        log anyone in: call `POST /sessions` next.
+
+        - A wrong code is a 400 `wrong_code`, with `guesses_left`. Five wrong guesses void the code.
+        - When there is no code to try, the answer is a 409 (`no_code` or `code_unusable`): none was sent, it expired after 15
+          minutes, or five wrong guesses voided it. Ask for a new one with `POST /accounts/resend`. An address with no account
+          at all also answers `no_code`, so this can't be used to find out which addresses have accounts.
+        - Confirming an account that is already confirmed just answers with the account again, so a retry is harmless.
       operationId: confirm_accounts_confirm_post
       requestBody:
         content:
@@ -117,7 +163,14 @@ paths:
       tags:
       - accounts
       summary: Send a new confirmation code
-      description: Always answers the same way, so it can't be used to find out which addresses have accounts.
+      description: |
+        Emails a new confirmation code to an address whose account isn't confirmed yet. The new code replaces the old one.
+        **It needs no login.**
+
+        **It always answers 202 in the same way**, whether or not the address has an account, whether it is already confirmed,
+        and whether a code was actually sent, so it can't be used to find out which addresses have accounts. A code is sent at
+        most once a minute for an account: asking sooner sends nothing and still answers 202. Requests are also limited per
+        address (`email_code`, 429).
       operationId: resend_accounts_resend_post
       requestBody:
         content:
@@ -139,6 +192,20 @@ paths:
       tags:
       - sessions
       summary: Log in
+      description: |
+        Logs in with an email address and a password, and returns a session `token`. Send it as
+        `Authorization: Bearer <token>` on every other request. **It needs no login.** The token is a secret and is shown only
+        here.
+
+        A session lasts `sessions.lifetime_days` from now, and stops working after `sessions.idle_days` without being used
+        (both in `GET /config`). Using it keeps it from going idle. A person can have several sessions at once, one for each
+        device.
+
+        - **401**: the email or the password is wrong. It is the same answer for an unknown address and for a wrong password.
+        - **403 `email_unconfirmed`**: confirm the address first (`POST /accounts/confirm`).
+        - **403 `account_suspended`**: with a `note`, the reason the admin gave. The person can't log in until the suspension is
+          lifted.
+        - **429**: too many attempts from this network address (`login`).
       operationId: login_sessions_post
       requestBody:
         content:
@@ -170,6 +237,9 @@ paths:
       tags:
       - sessions
       summary: Log out everywhere
+      description: >-
+        Ends every session of this account, on every device, including the one making the request. Use it when a device is lost,
+        or after leaving a session open somewhere else. It works for an account that has documents waiting to be accepted.
       operationId: logout_everywhere_sessions_delete
       responses:
         '204':
@@ -181,6 +251,9 @@ paths:
       tags:
       - sessions
       summary: Log out
+      description: >-
+        Ends the session this request was made with, so its token stops working. The account's other sessions are not affected
+        (see `DELETE /sessions` for all of them). It works for an account that has documents waiting to be accepted.
       operationId: logout_sessions_current_delete
       responses:
         '204':
@@ -192,7 +265,11 @@ paths:
       tags:
       - accounts
       summary: Change your password
-      description: Ends your other sessions and keeps this one.
+      description: >-
+        Changes your password. Give the current one and a new one of 8 to 128 characters. A wrong current password is a 403
+        `wrong_password`, and these attempts are limited like login attempts (`login`, per account). **Every other session of
+        yours ends**, so a session someone else holds doesn't survive a password change; the one this request was made with
+        stays.
       operationId: change_password_me_password_put
       requestBody:
         content:
@@ -218,7 +295,14 @@ paths:
       tags:
       - accounts
       summary: Ask for a password-reset email
-      description: Always answers the same way, so it can't be used to find out which addresses have accounts.
+      description: |
+        Starts a password reset for someone who can't log in. If the address belongs to a confirmed, active account, a
+        single-use reset token is emailed to it, good for 60 minutes. **It needs no login.** The token is then sent to
+        `POST /password-reset/confirm` with the new password.
+
+        **It always answers 202 in the same way**, whether or not the address has an account (and a suspended or unconfirmed
+        account is sent nothing, with the same answer), so it can't be used to find out which addresses have accounts.
+        Requests are limited both by network address and by email address (`password_reset`, 429).
       operationId: password_reset_password_reset_post
       requestBody:
         content:
@@ -240,7 +324,11 @@ paths:
       tags:
       - accounts
       summary: Set a new password with a reset token
-      description: Ends every session of the account.
+      description: >-
+        Sets a new password (8 to 128 characters) using the token from the reset email, and uses the token up: it works once.
+        **Every session of the account ends**, so the person logs in again with the new password. **It needs no login.** A token
+        that is wrong, already used or expired (they last 60 minutes) is a 409 `reset_token_invalid`. Attempts are limited like
+        login attempts (`login`, per network address).
       operationId: password_reset_confirm_password_reset_confirm_post
       requestBody:
         content:
@@ -265,7 +353,11 @@ paths:
       - accounts
       summary: Delete your account
       description: >-
-        Removes your profile, photos, reactions, matches, sessions and email, and frees the address. It can't be undone.
+        Deletes your account and everything about it: your profile, photos, selfie-pose video, reactions, matches, sessions and
+        email address, which becomes free to sign up with again. **It can't be undone**, and it is the only way to get a
+        different name, since a name can never be changed. You must give your password (a wrong one is a 403 `wrong_password`,
+        limited like login attempts). It works even when there are legal documents waiting to be accepted. Anyone you were
+        matched with simply no longer sees the match.
       operationId: delete_me_me_deletion_post
       requestBody:
         content:
@@ -291,6 +383,17 @@ paths:
       tags:
       - accounts
       summary: Accept the current version of the legal documents
+      description: |
+        Accepts the current version of one or more legal documents, by sending each one's `version`.
+
+        When a server changes a document (a new `version` in `GET /config`), every account has to accept it again before using
+        the API. Until then every route answers 403 `legal_acceptance_required`, with the names of the documents in
+        `accept_required`, except the ones that must keep working: `GET /me`, this route, `DELETE /sessions`,
+        `DELETE /sessions/current` and `POST /me/deletion`. `GET /me` lists what is waiting (`legal.accept_required`).
+
+        A version that is no longer current is a 409 `legal_changed`, with the names in `changed` (the document changed again
+        while it was being read). A document this server doesn't define is a 422. Returns your account as `GET /me` does, which
+        should now have nothing in `legal.accept_required`.
       operationId: accept_me_acceptances_post
       requestBody:
         content:
@@ -320,6 +423,26 @@ paths:
       tags:
       - profile
       summary: Your account and where you are in the stages
+      description: |
+        Everything about your own account, and where you are in joining. It is the first thing to call after logging in, and
+        it works at any point: even when legal documents are waiting to be accepted, or the profile isn't finished, which is
+        what it is for.
+
+        It shows your profile as you set it, plus things that are private to you and never appear on a profile you show
+        others: your email address and your audience rules (`shown_to`, whom you are shown to, and `filters`, whom you see).
+
+        **The stage flags say what is left to do:**
+
+        - `profile_created`: stage 2 is done (`PUT /me/profile` has been called).
+        - `photos_missing`: how many more photos the server needs (stage 3).
+        - `selfie_pose_missing`: the server uses selfie-pose videos and you haven't made yours (stage 3).
+        - `legal.accept_required`: legal documents whose current version you haven't accepted. Until you accept them, only a few
+          routes work (see `POST /me/acceptances`).
+        - `complete`: you have a profile, a confirmed email, and everything the server requires. **Until you are complete you
+          are hidden from everyone and can't use the deck, react or hide.**
+
+        `complete` is worked out from the current state each time, so it can become false again: deleting a photo below the
+        minimum does it, and so does a server raising its photo minimum or turning on selfie-pose videos.
       operationId: get_me_me_get
       responses:
         '200':
@@ -335,7 +458,31 @@ paths:
       tags:
       - profile
       summary: Create or replace your profile
-      description: '`name` is set the first time and can never be changed: replacing a profile must send the same name.'
+      description: |
+        Stage 2 of joining: create your profile, or replace it. The answer is **201** the first time and **200** after that.
+
+        **A PUT replaces the whole profile**: anything you leave out is reset. To change only some of it, use `PATCH`. Photos
+        and the selfie-pose video are not sent here; they have their own requests.
+
+        The profile is checked against the rules the server publishes (`profile` in `GET /config`). A 422 says which rule is
+        broken, and nothing is saved:
+
+        - **`description`**: the length limits, and whether one is required, if the server uses descriptions at all.
+        - **`socials`**: at least one link (they are how matches reach each other), at most the server's maximum, from the
+          platforms it accepts, and a link for each platform it requires.
+        - **`answers`**: answers to the server's own questions (`prompts`): only its questions, each once, within its length
+          limits, with the questions it requires and the minimum number of answers.
+        - **`choices`**: answers to its multiple-choice prompts, using its options (capitals don't matter; they are stored as
+          the server spells them). Every prompt it marks `required` must be answered.
+        - **`shown_to` and `filters`**: who may see you, and whom you see. Only for prompts the server allows that use for, and
+          only for a prompt you have answered yourself. They are mutual: if you hide from a group, that group is hidden from
+          you too.
+
+        **`name` is set the first time and can never be changed.** Sending a different one is a 409 `name_locked` and nothing
+        in the request is applied. Sending the name you already have is fine, so a PUT can replace everything else. A person
+        who wants another name has to delete the account.
+
+        Having a profile doesn't make you visible: see `complete` in `GET /me`.
       operationId: put_profile_me_profile_put
       requestBody:
         content:
@@ -366,7 +513,18 @@ paths:
       tags:
       - profile
       summary: Change parts of your profile
-      description: Everything but `name`, which is set when the profile is created and can never be changed.
+      description: |
+        Changes parts of your profile. Only the fields you send change; everything else stays as it was.
+
+        **A list you send replaces the whole list; it is not merged.** That goes for `socials`, `answers`, `choices`,
+        `shown_to` and `filters`: to add one social link, send all of them. An empty `shown_to` or `filters` means no rule.
+
+        What you send is checked against the server's published rules (`profile` in `GET /config`), exactly as `PUT /me/profile`
+        describes, and a 422 saves nothing. Two things to know: clearing an answer that one of your audience rules depends on is
+        refused until the rule is gone, and a server's `required` choice prompts must still be answered when you send `choices`.
+
+        `name` can't be changed (409 `name_locked`, with nothing applied); sending the same name is fine. A person with no
+        profile yet gets a 404: create one with `PUT /me/profile`.
       operationId: patch_profile_me_profile_patch
       requestBody:
         content:
@@ -394,9 +552,20 @@ paths:
       tags:
       - profile
       summary: Add a photo
-      description: >-
-        JPEG, PNG or WebP, recognised from the bytes. Metadata (EXIF location and device details, XMP, comments) is removed
-        before the photo is stored.
+      description: |
+        Adds a photo to your profile, as a multipart upload with the image in the `file` field. This is part of stage 3 of
+        joining: `photos_missing` in `GET /me` says how many the server still needs.
+
+        - **The type** is recognised from the bytes, never from the type the client claims: JPEG, PNG or WebP. Anything else,
+          or a damaged image, is a 415.
+        - **Metadata is removed** before the photo is stored: EXIF (including location and device details), XMP and comments. The
+          picture itself is not re-encoded, so its quality is untouched.
+        - **Limits** come from `GET /config` (`profile.photos`): a file larger than `max_megabytes` is a 413, and more than `max`
+          photos, or a server that doesn't use photos, is a 422.
+        - **Uploads are rate limited** (`upload`, 429). Refused uploads aren't counted.
+
+        Photos are shown in the order they were added, and the first is the one shown on a card. The answer has the photo's `id`
+        and the `url` to fetch it from.
       operationId: upload_photo_me_photos_post
       requestBody:
         content:
@@ -426,6 +595,10 @@ paths:
       tags:
       - profile
       summary: Delete one of your photos
+      description: >-
+        Deletes one of your own photos, for good. If that leaves you with fewer photos than the server requires, you are no longer
+        complete and are hidden from everyone until you add another (`complete` and `photos_missing` in `GET /me`). A photo that
+        isn't yours is a 404, the same as one that doesn't exist.
       operationId: delete_photo_me_photos__photo_id__delete
       security:
       - HTTPBearer: []
@@ -452,7 +625,12 @@ paths:
       tags:
       - profile
       summary: Fetch a photo
-      description: Your own, or one on a profile you can see or are matched with. Anything else is a 404.
+      description: >-
+        The image itself (not JSON), with its own content type: `image/jpeg`, `image/png` or `image/webp`. It needs the
+        `Authorization` header, so a client can't point an `<img src>` straight at it: fetch it with the token and show it from
+        the bytes. You can fetch your own photos, and those on the profile of anyone you can see or are matched with. Anything
+        else is a 404, the same as a photo that doesn't exist, so this can't be used to find out who is on the server. The
+        answer may be cached privately for an hour.
       operationId: get_photo_photos__photo_id__get
       security:
       - HTTPBearer: []
@@ -540,7 +718,12 @@ paths:
       tags:
       - profile
       summary: Fetch a selfie-pose video
-      description: Your own, or that of a profile you can see or are matched with. Anything else is a 404.
+      description: >-
+        The selfie-pose video itself (not JSON), with its own content type: `video/mp4`, `video/quicktime` or `video/webm`. It
+        needs the `Authorization` header, so a client fetches it with the token and plays it from the bytes. `profile_id` is the
+        id of the profile it belongs to. You can fetch your own, and the video of anyone you can see or are matched with, under
+        the same rules as photos. Anything else is a 404, the same as a video that doesn't exist. The answer may be cached
+        privately for an hour.
       operationId: get_selfie_pose_selfie_poses__profile_id__get
       security:
       - HTTPBearer: []
@@ -663,6 +846,17 @@ paths:
       tags:
       - discovery
       summary: People you matched with, newest first
+      description: |
+        Everyone you have matched with, newest first. A match is made when two people have each reacted to the other
+        (`POST /react`), and neither has hidden the other.
+
+        Each entry is the other person's full profile **with their social links**, which a match always has, even on a server
+        that doesn't show links before a match (`profile.socials.show_before_match` in `GET /config`). Heart has no chat: the
+        links are how matched people reach each other. An entry also has `matched_at`, and the emoji each of you sent:
+        `their_reaction` and `your_reaction`.
+
+        All matches are returned at once, not in pages. A match disappears from the list, for both people, when either one
+        hides the other (`POST /hide`), or when either account is deleted or suspended.
       operationId: get_matches_matches_get
       responses:
         '200':
@@ -711,6 +905,19 @@ paths:
       tags:
       - server
       summary: Statistics about the whole server
+      description: |
+        Public statistics about the whole server, for people deciding whether to trust it or join it. **It needs no login.** A
+        server publishes them only if it has chosen to (`transparency.enabled` in `GET /config`); otherwise this is a 404.
+
+        Nothing here is about any one person. It counts profiles and the ones other people can see, how many people were active
+        in the last 7 and 30 days, new profiles, matches, hides, matches that ended because someone hid the other, suspended
+        accounts, what the admin has done, and, for each rate-limited action, how often its limit was hit and how many
+        callers are cooling down now.
+
+        **Every count is a range**, `at_least` up to (but not including) `fewer_than`, so that a small number can't single
+        people out. The range is `round_to` wide, a number the server chooses and also publishes in `GET /config`. A server can
+        instead publish exact counts (`round_to` is null), and then each range is one wide. `as_of` says when the numbers were
+        worked out. Counts of hides and of matches ended only go back to when the server switched statistics on.
       operationId: get_transparency_transparency_get
       responses:
         '200':
@@ -726,9 +933,14 @@ paths:
       tags:
       - admin
       summary: Log in as the admin
-      description: >-
-        The admin is not an account. It is one password, set on the server with `heart-server admin set-password`. The token
-        works only on /admin/*, and an account's token never does.
+      description: |
+        Logs in as the admin, and returns a token for the `/admin/*` routes. **The admin is not an account**: it is a single
+        password, which whoever runs the server sets on the server itself. The token works only on `/admin/*`, and an
+        account's token never does, so a person's login can't be used to act as the admin.
+
+        An admin session lasts until it is ended (`DELETE /admin/sessions/current`) or the admin password is changed, which
+        ends every admin session. Both a login and a failed attempt are written to the audit log (`GET /admin/audit`).
+        Attempts are limited (`login`, 429). A wrong password, or no password set on the server at all, is a 401.
       operationId: admin_login_admin_sessions_post
       requestBody:
         content:
@@ -758,6 +970,9 @@ paths:
       tags:
       - admin
       summary: Log out as the admin
+      description: >-
+        Ends this admin session, so its token stops working. Other admin sessions are not affected; changing the admin password
+        ends all of them.
       operationId: admin_logout_admin_sessions_current_delete
       responses:
         '204':
@@ -769,6 +984,16 @@ paths:
       tags:
       - admin
       summary: Find an account by its email address or a profile id
+      description: |
+        Finds one account, to act on a complaint. Give **exactly one** of `email` and `profile_id` (a profile's id is its
+        account's id, which is what a reported profile shows); giving both, or neither, is a 422. No match is a 404.
+
+        The answer has what is needed to act and nothing more: the email address, whether it is confirmed, when the account was
+        made, its status (`active` or `suspended`) and any suspension note, and the profile as other people see it, with its
+        social links. Never a password.
+
+        **Looking is recorded** in the audit log (`GET /admin/audit`), even when nothing is found. The log says that an account
+        was viewed, never which one.
       operationId: admin_find_admin_accounts_get
       security:
       - AdminBearer: []
@@ -809,10 +1034,19 @@ paths:
       tags:
       - admin
       summary: Suspend an account
-      description: >-
-        The person can no longer log in: login answers 403 with your note, and the note is also emailed from the abuse contact
-        (which is the reply address, if one is set). Their data is kept, so lifting it restores everything. They are hidden
-        from everyone while suspended.
+      description: |
+        Suspends an account, with a `note` (1 to 500 characters) saying why.
+
+        - **They are logged out at once**, every session, and can't log in: login answers 403 `account_suspended` with your
+          note, so they see the reason.
+        - **The note is also emailed to them**, from the server's abuse contact, which is also the reply address, so they can
+          contest it. `notified` in the answer says whether the email was sent. A server with no abuse contact says to contact
+          whoever runs it.
+        - **They are hidden from everyone** while suspended: out of every deck, and their matches don't show.
+        - **Nothing is deleted**, so lifting the suspension (`DELETE /admin/accounts/{account_id}/suspension`) restores
+          everything.
+
+        The action is recorded in the audit log without saying whose account it was. An unknown id is a 404.
       operationId: admin_suspend_admin_accounts__account_id__suspension_post
       security:
       - AdminBearer: []
@@ -848,6 +1082,10 @@ paths:
       tags:
       - admin
       summary: Lift a suspension
+      description: >-
+        Lifts a suspension. The person can log in again and everything is as it was: their profile, matches and reactions were
+        kept. They are emailed that it is lifted (from the abuse contact), and `notified` says whether that was sent. Recorded in
+        the audit log without saying whose account it was; an unknown id is a 404.
       operationId: admin_unsuspend_admin_accounts__account_id__suspension_delete
       security:
       - AdminBearer: []
@@ -878,6 +1116,11 @@ paths:
       tags:
       - admin
       summary: Delete an account
+      description: >-
+        Deletes an account and everything about it, as if the person had deleted it themselves (`POST /me/deletion`): profile,
+        photos, selfie-pose video, reactions, matches, sessions and email address. **It can't be undone**, and the person is
+        not emailed, so a suspension is the way to tell someone why. Recorded in the audit log without saying whose account it
+        was. An unknown id is a 404.
       operationId: admin_delete_admin_accounts__account_id__delete
       security:
       - AdminBearer: []
@@ -904,7 +1147,15 @@ paths:
       tags:
       - admin
       summary: What the admin has done, newest first
-      description: Each entry has a time, an action and whether it worked. It never says who an action was about.
+      description: |
+        The record of what the admin has done, newest first, so that the people on a server can see how its admin uses their
+        power.
+
+        Each entry has an `id`, a time (`at`), an `action` and whether it worked (`ok`). The actions are `admin_login`,
+        `admin_login_failed`, `account_viewed`, `account_suspended`, `suspension_lifted`, `account_deleted` and
+        `admin_password_changed`. **It never says who an action was about**: viewing an account is logged, but not which one.
+
+        It is paged with `limit` (1 to 500, default 100) and `offset`.
       operationId: admin_audit_admin_audit_get
       security:
       - AdminBearer: []
@@ -2338,7 +2589,7 @@ components:
         A short video of the person holding a pose the server picked at random, to make fake profiles and misleading
         photos harder. The server never checks the pose: everyone who can see the profile sees the video and the pose
         that was asked, and judges for themselves.
-    ServerInfo:
+    ServerConfig:
       properties:
         api_version:
           type: string
@@ -2377,7 +2628,7 @@ components:
       - sessions
       - rate_limits
       - transparency
-      title: ServerInfo
+      title: ServerConfig
       description: 'Response of GET /config: what this server offers and requires.'
     ServerSection:
       properties:
