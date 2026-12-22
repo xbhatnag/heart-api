@@ -272,7 +272,7 @@
           "maximum": 2160.0,
           "minimum": 0.0,
           "title": "Min Hours",
-          "description": "The shortest break, in hours. Once paused, a person can't resume until this has passed. It stops pausing and resuming over and over, which pulls someone out of other people's dating pools each time (and a place that is dropped is never refilled). 0 means they can resume at once.",
+          "description": "The shortest break, in hours, for someone who pauses themselves (`POST /discovery/pause`): they can't resume until this has passed. A pause by the server (a new account, or a profile that no longer meets its rules) has no minimum. It stops pausing and resuming over and over, which pulls someone out of other people's dating pools each time (and a place that is dropped is never refilled). 0 means they can resume at once.",
           "default": 24
         }
       },
@@ -291,7 +291,7 @@
           "maximum": 20.0,
           "minimum": 0.0,
           "title": "Min",
-          "description": "Photos a profile needs before it's visible to others. Until then the account can't use the dating pool and isn't shown in anyone's dating pool.",
+          "description": "Photos a profile needs before it can be in discovery. Until it has them the account can't resume (`POST /discovery/resume`), and one that falls below this (a photo deleted, or the server raised the minimum) is paused.",
           "default": 0
         },
         "max": {
@@ -447,7 +447,7 @@
         "enabled": {
           "type": "boolean",
           "title": "Enabled",
-          "description": "Turning it on makes it required of every profile: there is no optional version. Until a profile has its selfie-pose video it isn't complete, so it is hidden from everyone and can't use the dating pool. (That includes profiles that existed before it was turned on.)",
+          "description": "Turning it on makes it required of every profile: there is no optional version. Until a profile has its selfie-pose video the account can't resume discovery (`POST /discovery/resume`). (That includes profiles that existed before it was turned on: the server pauses them.)",
           "default": false
         },
         "seconds": {

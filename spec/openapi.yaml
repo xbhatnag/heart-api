@@ -451,26 +451,16 @@ paths:
     get:
       tags:
       - profile
-      summary: Your account and where you are in the stages
+      summary: Your account and profile
       description: |
-        Everything about your own account, and where you are in joining. It is the first thing to call after logging in, and
-        it works at any point, even when the profile isn't finished, which is what it is for.
+        Everything about your own account: your profile as you set it, plus things that are private to you and never appear
+        on a profile you show others, your email address and your audience rules (`shown_to`, whom you are shown to, and
+        `filters`, whom you see). It is the first thing to call after logging in.
 
-        It shows your profile as you set it, plus things that are private to you and never appear on a profile you show
-        others: your email address and your audience rules (`shown_to`, whom you are shown to, and `filters`, whom you see).
-
-        **The stage flags say what is left to do:**
-
-        - `profile_created`: stage 2 is done (`PUT /me/profile` has been called).
-        - `photos_missing`: how many more photos the server needs (stage 3).
-        - `selfie_pose_missing`: the server uses selfie-pose videos and you haven't made yours (stage 3).
-        - `complete`: you have a profile, a confirmed email, and everything the server requires. **Until you are complete you
-          are hidden from everyone and can't use the dating pool, react or hide.**
-        - `paused` and `resume_at`: you are on a break (`PATCH /me/profile`): you aren't found and have no dating pool, but
-          your admirers and matches are untouched. `resume_at` is the earliest you may resume.
-
-        `complete` is worked out from the current state each time, so it can become false again: deleting a photo below the
-        minimum does it, and so does a server raising its photo minimum or turning on selfie-pose videos.
+        It says nothing about whether the profile is finished, because a client can see that from what it holds and the
+        server's rules (`GET /config`): how many photos you have against `profile.photos.min`, whether `selfie_pose` is
+        null where `profile.selfie_pose.enabled`, and so on. Whether you are in discovery, and what stops you, is
+        `GET /discovery`; `POST /discovery/resume` names the parts of the profile that fall short.
       operationId: get_me_me_get
       responses:
         '200':
@@ -511,7 +501,8 @@ paths:
         in the request is applied. Sending the name you already have is fine, so a PUT can replace everything else. A person
         who wants another name has to delete the account.
 
-        Having a profile doesn't make you visible: see `complete` in `GET /me`.
+        Having a profile doesn't put you in discovery: every account starts paused, and you resume when the profile is complete
+        (`POST /discovery/resume`).
       operationId: put_profile_me_profile_put
       requestBody:
         content:
@@ -555,14 +546,8 @@ paths:
         `name` can't be changed (409 `name_locked`, with nothing applied); sending the same name is fine. A person with no
         profile yet gets a 404: create one with `PUT /me/profile`.
 
-        **Taking a break.** `paused: true` stops you being found and finding people, without touching your profile, your
-        admirers or your matches. It removes you at once from every dating pool you are in (`GET /dating-pool`), and
-        **returning does not put you back in them**: a place that is dropped is never refilled, so you can only turn up in
-        pools drawn after you come back. While paused you have no dating pool of your own (`403 paused`) and can react only to
-        someone who has already reacted to you; your admirers and your matches carry on as they were. `paused: false` ends it,
-        but not before `profile.pause.min_hours` (`GET /config`) have passed since you paused: until then it is a 409
-        `pause_active` with `resume_at`, and nothing else in the request is applied. Pausing when paused, or resuming when
-        not, changes nothing. `GET /me` has `paused` and `resume_at`.
+        Changing a profile doesn't change whether you are in discovery (`GET /discovery`): if you are paused you stay paused,
+        and if you are in discovery you stay in it, because what you can send always meets the server's rules.
       operationId: patch_profile_me_profile_patch
       requestBody:
         content:
@@ -580,9 +565,7 @@ paths:
         '404':
           description: You haven't created a profile yet.
         '409':
-          description: >-
-            That isn't your name, and a name can't be changed (`name_locked`), or you tried to resume before the minimum
-            break had passed (`pause_active`, with `resume_at`).
+          description: That isn't your name, and a name can't be changed (`name_locked`).
         '422':
           description: Something the server requires is missing or not allowed.
       security:
@@ -593,8 +576,8 @@ paths:
       - profile
       summary: Add a photo
       description: |
-        Adds a photo to your profile, as a multipart upload with the image in the `file` field. This is part of stage 3 of
-        joining: `photos_missing` in `GET /me` says how many the server still needs.
+        Adds a photo to your profile, as a multipart upload with the image in the `file` field. The server may require some
+        (`profile.photos.min` in `GET /config`) before you can resume discovery.
 
         - **The type** is recognised from the bytes, never from the type the client claims: JPEG, PNG or WebP. Anything else,
           or a damaged image, is a 415.
@@ -636,9 +619,9 @@ paths:
       - profile
       summary: Delete one of your photos
       description: >-
-        Deletes one of your own photos, for good. If that leaves you with fewer photos than the server requires, you are no longer
-        complete and are hidden from everyone until you add another (`complete` and `photos_missing` in `GET /me`). A photo that
-        isn't yours is a 404, the same as one that doesn't exist.
+        Deletes one of your own photos, for good. If that leaves you with fewer photos than the server requires, the server
+        pauses you (`GET /discovery`) until you add another and resume. A photo that isn't yours is a 404, the same as one that
+        doesn't exist.
       operationId: delete_photo_me_photos__photo_id__delete
       security:
       - HTTPBearer: []
@@ -788,6 +771,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /discovery:
+    get:
+      tags:
+      - discovery
+      summary: Whether you are in discovery
+      description: >-
+        In discovery means other people can find you in their dating pools and you have one of your own. **Every account starts
+        paused**, and so does anyone whose profile stops meeting the server's rules: the server checks when it starts (its
+        rules may have changed) and when a photo is deleted. Nothing resumes you: once the profile is complete you do it yourself
+        (`POST /discovery/resume`). If you paused yourself you also can't resume before `resume_at` (the server's
+        `profile.pause.min_hours` after you paused); being paused by the server has no minimum, so `resume_at` is null. Your
+        admirers and your matches carry on while you are paused.
+      operationId: get_discovery
+      responses:
+        '200':
+          description: Where you stand.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discovery'
+      security:
+      - HTTPBearer: []
+  /discovery/pause:
+    post:
+      tags:
+      - discovery
+      summary: Take a break from discovery
+      description: >-
+        You are removed from every dating pool you are in, at once, and **returning does not put you back in them**: a place
+        that is dropped is never refilled, so you can only turn up in pools drawn after you come back. You have no dating pool of
+        your own (`403 paused`) and can react only to someone who has already reacted to you. Your profile, your admirers and your
+        matches are untouched. You can't resume before the server's minimum break (`profile.pause.min_hours` in `GET /config`).
+        Pausing when you are paused already changes nothing, and does not start a minimum break for someone the server paused.
+      operationId: pause_discovery
+      responses:
+        '200':
+          description: Where you stand now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discovery'
+      security:
+      - HTTPBearer: []
+  /discovery/resume:
+    post:
+      tags:
+      - discovery
+      summary: Come back to discovery
+      description: >-
+        Possible once the profile meets everything the server requires now. If it doesn't, the answer is a 409 `incomplete`
+        whose `missing` lists the parts that fall short, using these names: `profile` (none yet), `description`, `socials`,
+        `choices`, `answers`, `photos` and `selfie_pose`. The same checks that refuse a write refuse a resume, so what
+        `missing` names is what to change. If you paused yourself you must also wait out the minimum break: a 409
+        `pause_active` with `resume_at`. Resuming when you aren't paused changes nothing.
+      operationId: resume_discovery
+      responses:
+        '200':
+          description: Where you stand now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discovery'
+        '409':
+          description: >-
+            The profile is incomplete (`incomplete`, with `missing`), or the minimum break hasn't passed (`pause_active`, with
+            `resume_at`).
+      security:
+      - HTTPBearer: []
   /dating-pool:
     get:
       tags:
@@ -798,9 +849,9 @@ paths:
         at random. It is stable: every request returns the same people in the same order, on any device, until you have decided
         on every one of them by reacting (`POST /react`) or hiding (`POST /hide`). Only then does the next request draw the next
         dating pool: there is no way to ask for it early. People who drop out on their own (they hid you, were suspended or deleted, or
-        a choice rule now keeps you apart) free their place and count as decided. So do people who pause (`PATCH /me/profile`):
-        they leave every pool at once and are not put back when they return. While you are paused you have no dating pool
-        (`403 paused`). An empty list means nobody is available. Hidden pairs, people you already reacted to, people who have reacted to you (they are your admirers: see `GET /admirers`),
+        a choice rule now keeps you apart) free their place and count as decided. So do people who pause (`POST /discovery/pause`)
+        or whom the server pauses: they leave every pool at once and are not put back when they return. While you are paused
+        you have no dating pool (`403 paused`). An empty list means nobody is available. Hidden pairs, people you already reacted to, people who have reacted to you (they are your admirers: see `GET /admirers`),
         and people the choice rules keep apart are never in a dating pool.
       operationId: get_dating_pool_dating_pool_get
       responses:
@@ -815,8 +866,7 @@ paths:
                 title: Response Get Dating Pool Dating Pool Get
         '403':
           description: >-
-            Your profile isn't complete yet (`profile_incomplete`, with what's missing), or you are paused (`paused`, with
-            `resume_at`).
+            You are paused (`paused`, with `resume_at` if you paused yourself). See `GET /discovery`.
       security:
       - HTTPBearer: []
   /admirers:
@@ -844,8 +894,6 @@ paths:
                   $ref: '#/components/schemas/Admirer'
                 type: array
                 title: Response Get Admirers Admirers Get
-        '403':
-          description: Your profile isn't complete yet (`profile_incomplete`, with what's missing).
       security:
       - HTTPBearer: []
   /react:
@@ -857,7 +905,7 @@ paths:
         Every reaction is an emoji, and the client chooses it: any single emoji will do, and a reaction without one is refused.
         A reaction to someone who has already reacted to you is a match. Until then they can see it: you are one of their
         admirers (`GET /admirers`). Repeating the same reaction is harmless; the first one stands (a different emoji is a
-        409). While you are paused (`PATCH /me/profile`) you can react only to someone who has already reacted to you.
+        409). While you are paused (`GET /discovery`) you can react only to someone who has already reacted to you.
       operationId: react_react_post
       requestBody:
         content:
@@ -873,7 +921,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReactResult'
         '403':
-          description: Your profile isn't complete yet, or you are paused and they haven't reacted to you (`paused`).
+          description: You are paused and they haven't reacted to you (`paused`). See `GET /discovery`.
         '404':
           description: No such profile, or you can't see it (a paused person is seen only by people they reacted to).
         '409':
@@ -1949,6 +1997,31 @@ components:
       title: MatchedProfile
       description: >-
         A profile as a match sees it: everything on a card, plus their social links.
+    Discovery:
+      properties:
+        paused:
+          type: boolean
+          title: Paused
+          description: >-
+            True when you are not in discovery. Every account starts paused, and the server pauses anyone whose profile no
+            longer meets its rules. Either way you resume yourself, once the profile is complete. Your admirers and matches
+            carry on while you are paused.
+        resume_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Resume At
+          description: >-
+            Only when you paused yourself: the earliest moment you may resume (`profile.pause.min_hours` after you paused).
+            Null if you are not paused, or the server paused you: that has no minimum.
+      additionalProperties: false
+      type: object
+      required:
+      - paused
+      - resume_at
+      title: Discovery
+      description: "Whether you are in discovery: found in other people's dating pools, with a dating pool of your own."
     Me:
       properties:
         id:
@@ -2009,44 +2082,11 @@ components:
           type: array
           title: Socials
           description: "Your social links: how a match can reach you. Only people who match with you see them."
-        photos_missing:
-          type: integer
-          minimum: 0.0
-          title: Photos Missing
-          description: 'Stage 3: photos still needed.'
         selfie_pose:
           anyOf:
           - $ref: '#/components/schemas/SelfiePose'
           - type: 'null'
           description: Your selfie-pose video, once you have made it. It can't be replaced.
-        selfie_pose_missing:
-          type: boolean
-          title: Selfie Pose Missing
-          description: >-
-            Stage 3: the server requires a selfie-pose video and you haven't made it. Always false when the server doesn't
-            require one.
-        complete:
-          type: boolean
-          title: Complete
-          description: >-
-            True once the profile exists and has what the server requires: its photos and, where required, the selfie-pose
-            video (your email is confirmed by then, or you couldn't log in). Until then you're hidden from others and can't
-            use the dating pool.
-        paused:
-          type: boolean
-          title: Paused
-          description: >-
-            True while you are taking a break: nobody finds you in a dating pool and you have none of your own. Your admirers
-            and matches are untouched. See `PATCH /me/profile`.
-        resume_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Resume At
-          description: >-
-            While paused, the earliest moment you may resume (`profile.pause.min_hours` after you paused). Null when you are
-            not paused. It is not resumed automatically: you resume when you choose to, from then on.
       additionalProperties: false
       type: object
       required:
@@ -2061,12 +2101,7 @@ components:
       - answers
       - photos
       - socials
-      - photos_missing
       - selfie_pose
-      - selfie_pose_missing
-      - complete
-      - paused
-      - resume_at
       title: Me
     PasswordChange:
       properties:
@@ -2139,9 +2174,10 @@ components:
           minimum: 0.0
           title: Min Hours
           description: >-
-            The shortest break, in hours. Once paused, a person can't resume until this has passed. It stops pausing and
-            resuming over and over, which pulls someone out of other people's dating pools each time (and a place that is
-            dropped is never refilled). 0 means they can resume at once.
+            The shortest break, in hours, for someone who pauses themselves (`POST /discovery/pause`): they can't resume until
+            this has passed. A pause by the server (a new account, or a profile that no longer meets its rules) has no minimum.
+            It stops pausing and resuming over and over, which pulls someone out of other people's dating pools each time (and
+            a place that is dropped is never refilled). 0 means they can resume at once.
           default: 24
       additionalProperties: false
       type: object
@@ -2159,8 +2195,8 @@ components:
           minimum: 0.0
           title: Min
           description: >-
-            Photos a profile needs before it's visible to others. Until then the account can't use the dating pool and isn't shown
-            in anyone's dating pool.
+            Photos a profile needs before it can be in discovery. Until it has them the account can't resume
+            (`POST /discovery/resume`), and one that falls below this (a photo deleted, or the server raised the minimum) is paused.
           default: 0
         max:
           type: integer
@@ -2348,14 +2384,6 @@ components:
           - type: 'null'
           title: Answers
           description: Your answers to the server's own questions. This replaces all of them, so send every one you want kept.
-        paused:
-          anyOf:
-          - type: boolean
-          - type: 'null'
-          title: Paused
-          description: >-
-            True to take a break: you are removed from other people's current dating pools, and returning does not put you back
-            in them. False to resume, which is refused until the server's minimum break has passed.
       additionalProperties: false
       type: object
       title: ProfileUpdate
@@ -2627,8 +2655,8 @@ components:
           title: Enabled
           description: >-
             Turning it on makes it required of every profile: there is no optional version. Until a profile has its selfie-pose
-            video it isn't complete, so it is hidden from everyone and can't use the dating pool. (That includes profiles that existed
-            before it was turned on.)
+            video the account can't resume discovery (`POST /discovery/resume`). (That includes profiles that existed before it
+            was turned on: the server pauses them.)
           default: false
         seconds:
           type: integer

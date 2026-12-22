@@ -55,7 +55,7 @@ def test_suspending_shows_the_note_at_login_ends_sessions_and_hides_the_person(a
         lifted = api.http.delete(f"/admin/accounts/{victim.id}/suspension", headers=admin)
         assert lifted.status_code == 200 and lifted.json()["status"] == "active"
         victim.relogin()
-    assert victim.me()["complete"] is True  # everything is back
+    assert victim.get("/discovery").json()["paused"] is False  # everything is back
 
 
 def test_a_suspension_needs_a_note_and_a_real_account(api, people, admin):

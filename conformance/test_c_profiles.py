@@ -11,10 +11,11 @@ def put(person, **changes):
     return person.put("/me/profile", json=body)
 
 
-def test_every_person_in_the_pool_is_complete_and_shows_their_profile(people):
+def test_every_person_in_the_pool_has_a_profile_and_is_in_discovery(people):
     for person in people:
         me = person.me()
-        assert me["profile_created"] and me["complete"] and me["photos_missing"] == 0 and me["socials"]
+        assert me["profile_created"] and me["socials"]
+        assert person.get("/discovery").json()["paused"] is False
 
 
 def test_a_profile_without_a_social_link_is_refused(people):

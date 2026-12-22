@@ -106,7 +106,7 @@ class Api:
 
 def make_selfie(person: "Person", rule: dict, observed: dict | None = None) -> None:
     """Give an account its selfie-pose video through the API. A server that uses them requires them of everyone, so every
-    account has to make one before it is complete, and there is never an account without one to test on afterwards. So the
+    account has to make one before it can be in discovery, and there is never an account without one to test on afterwards. So the
     first account's steps are checked as they happen: `observed` is filled with what the server said at each (as plain data),
     and test_c_selfie_pose.py makes its assertions from that."""
     seen = observed if observed is not None else {}
@@ -185,7 +185,8 @@ def people(api) -> list[Person]:
         selfie = api.info["profile"]["selfie_pose"]
         if selfie["enabled"] and not person.me()["selfie_pose"]:  # where a server uses it, it is required of everyone
             make_selfie(person, selfie, api.selfie_observed if not api.selfie_observed else None)
-        assert person.me()["complete"], f"{person.email} is not complete after setup: {person.me()}"
+        r = person.post("/discovery/resume")  # (every account starts paused: it is the person's to start)
+        assert r.status_code == 200 and r.json()["paused"] is False, f"{person.email} can't be put in discovery after setup: {r.status_code} {r.text}"
         out.append(person)
     return out
 

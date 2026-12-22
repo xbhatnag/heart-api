@@ -58,17 +58,17 @@ def test_the_video_is_kept_with_the_pose_the_server_gave_and_has_no_metadata(obs
     kept = observed["kept"]["json"]
     assert kept["pose"] == observed["given"]["json"]["pose"] and kept["recorded_at"] and set(kept) == {"pose", "recorded_at"}
     after = observed["me_after"]
-    assert after["selfie_pose"] == kept and after["selfie_pose_missing"] is False and after["complete"] is True
+    assert after["selfie_pose"] == kept
     served = observed["served"]
     assert served["status"] == 200 and served["type"] == "video/mp4"
     assert SECRET not in served["bytes"]
     assert served["bytes"][4:8] == b"ftyp"  # still the video that was recorded
 
 
-def test_the_video_is_part_of_being_complete_for_everyone(people, rule):
+def test_the_video_is_part_of_being_in_discovery_for_everyone(people, rule):
     for person in people:
-        me = person.me()
-        assert me["selfie_pose"] and me["selfie_pose_missing"] is False and me["complete"] is True
+        assert person.me()["selfie_pose"]
+        assert person.get("/discovery").json()["paused"] is False  # they could not have resumed without it
 
 
 def test_it_is_final(people, rule):

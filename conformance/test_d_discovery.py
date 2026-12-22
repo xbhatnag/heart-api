@@ -58,7 +58,7 @@ def test_social_links_are_never_on_a_card_only_with_a_match(people):
     assert all("socials" not in card for card in cards)
 
 
-def test_the_dating_pool_needs_a_login_and_a_complete_profile(api, people):
+def test_the_dating_pool_needs_a_login(api, people):
     assert api.http.get("/dating-pool").status_code == 401
 
 

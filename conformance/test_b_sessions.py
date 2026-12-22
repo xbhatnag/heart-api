@@ -75,5 +75,6 @@ def json_text(response) -> str:
 
 def test_me_describes_the_account_and_never_a_password(people):
     me = people[0].me()
-    assert me["email"] == people[0].email and me["complete"] is True
+    assert me["email"] == people[0].email and me["profile_created"] is True
+    assert not {"complete", "photos_missing", "selfie_pose_missing", "paused", "resume_at"} & set(me)  # discovery has its own route
     assert "password" not in str(me).lower() and "scrypt" not in str(me)
