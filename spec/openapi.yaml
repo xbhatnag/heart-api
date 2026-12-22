@@ -2032,10 +2032,6 @@ components:
           type: string
           title: Email
           description: "The address your account was made with. Private to you: it is never on a profile."
-        profile_created:
-          type: boolean
-          title: Profile Created
-          description: 'Stage 2 done: PUT /me/profile has been called.'
         name:
           anyOf:
           - type: string
@@ -2092,7 +2088,6 @@ components:
       required:
       - id
       - email
-      - profile_created
       - name
       - description
       - choices

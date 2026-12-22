@@ -14,7 +14,7 @@ def put(person, **changes):
 def test_every_person_in_the_pool_has_a_profile_and_is_in_discovery(people):
     for person in people:
         me = person.me()
-        assert me["profile_created"] and me["socials"]
+        assert me["name"] and me["socials"]
         assert person.get("/discovery").json()["paused"] is False
 
 

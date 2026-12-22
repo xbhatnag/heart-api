@@ -175,7 +175,7 @@ def people(api) -> list[Person]:
     out = []
     for n, account in enumerate(accounts):
         person = Person(api, account["email"], account["password"])
-        if not person.me()["profile_created"]:
+        if person.me()["name"] is None:  # (no profile yet)
             r = person.put("/me/profile", json=build_profile(api.info, n))
             assert r.status_code in (200, 201), f"can't build a profile for {person.email}: {r.text}"
         photos = api.info["profile"]["photos"]
