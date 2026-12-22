@@ -267,12 +267,6 @@
     },
     "PhotosFeature": {
       "properties": {
-        "enabled": {
-          "type": "boolean",
-          "title": "Enabled",
-          "description": "Whether this server uses photos. If not, no photo can be added and none is required.",
-          "default": true
-        },
         "min": {
           "type": "integer",
           "maximum": 20.0,
@@ -284,9 +278,9 @@
         "max": {
           "type": "integer",
           "maximum": 20.0,
-          "minimum": 1.0,
+          "minimum": 0.0,
           "title": "Max",
-          "description": "Photos per profile.",
+          "description": "Photos per profile. 0 means this server doesn't use photos: none can be added and none is required (so `min` is 0 too).",
           "default": 6
         },
         "max_megabytes": {
@@ -301,7 +295,6 @@
       "additionalProperties": false,
       "type": "object",
       "required": [
-        "enabled",
         "min",
         "max",
         "max_megabytes"

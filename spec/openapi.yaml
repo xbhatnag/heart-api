@@ -588,7 +588,7 @@ paths:
         - **Metadata is removed** before the photo is stored: EXIF (including location and device details), XMP and comments. The
           picture itself is not re-encoded, so its quality is untouched.
         - **Limits** come from `GET /config` (`profile.photos`): a file larger than `max_megabytes` is a 413, and more than `max`
-          photos, or a server that doesn't use photos, is a 422.
+          photos is a 422. A `max` of 0 is a server that doesn't use photos: every upload is a 422.
         - **Uploads are rate limited** (`upload`, 429). Refused uploads aren't counted.
 
         Photos are shown in the order they were added, and the first is the one shown on a card. The answer has the photo's `id`,
@@ -2099,11 +2099,6 @@ components:
       title: Photo
     PhotosFeature:
       properties:
-        enabled:
-          type: boolean
-          title: Enabled
-          description: Whether this server uses photos. If not, no photo can be added and none is required.
-          default: true
         min:
           type: integer
           maximum: 20.0
@@ -2116,9 +2111,11 @@ components:
         max:
           type: integer
           maximum: 20.0
-          minimum: 1.0
+          minimum: 0.0
           title: Max
-          description: Photos per profile.
+          description: >-
+            Photos per profile. 0 means this server doesn't use photos: none can be added and none is required (so `min` is 0
+            too).
           default: 6
         max_megabytes:
           type: number
@@ -2130,7 +2127,6 @@ components:
       additionalProperties: false
       type: object
       required:
-      - enabled
       - min
       - max
       - max_megabytes

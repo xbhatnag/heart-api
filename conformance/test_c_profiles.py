@@ -169,15 +169,22 @@ def test_putting_a_profile_replaces_everything_it_does_not_mention(people):
 # ---- photos -------------------------------------------------------------------------------------------------------
 
 
+def test_photos_are_between_min_and_max_and_a_max_of_zero_is_a_server_without_photos(people, info):
+    rule = info["profile"]["photos"]
+    assert 0 <= rule["min"] <= rule["max"] <= 20
+    if rule["max"] == 0:  # no photos at all: none can be added, and none is needed
+        assert people[0].post("/me/photos", files={"file": ("p.jpg", b"x", "image/jpeg")}).status_code == 422
+
+
 def test_photos_are_recognised_from_the_bytes_not_the_claim(people, info):
-    if not info["profile"]["photos"]["enabled"]:
+    if info["profile"]["photos"]["max"] == 0:
         pytest.skip("photos are off here")
     assert people[0].post("/me/photos", files={"file": ("p.jpg", b"definitely not an image", "image/jpeg")}).status_code == 415
 
 
 def test_metadata_is_removed_from_a_stored_photo(people, info):
     rule = info["profile"]["photos"]
-    if not rule["enabled"]:
+    if rule["max"] == 0:
         pytest.skip("photos are off here")
     person = next((p for p in people if len(p.me()["photos"]) < rule["max"]), None)
     if person is None:
@@ -195,7 +202,7 @@ def test_metadata_is_removed_from_a_stored_photo(people, info):
 
 def test_a_photo_can_be_deleted_only_by_its_owner(people, info):
     rule = info["profile"]["photos"]
-    if not rule["enabled"]:
+    if rule["max"] == 0:
         pytest.skip("photos are off here")
     owner = next((p for p in people if len(p.me()["photos"]) < rule["max"]), None)
     if owner is None:
@@ -208,14 +215,14 @@ def test_a_photo_can_be_deleted_only_by_its_owner(people, info):
 
 
 def test_photos_need_a_login(api, people, info):
-    if not info["profile"]["photos"]["enabled"] or not people[0].me()["photos"]:
+    if info["profile"]["photos"]["max"] == 0 or not people[0].me()["photos"]:
         pytest.skip("no photo to fetch")
     assert api.http.get(f"/photos/{people[0].me()['photos'][0]['id']}").status_code == 401
 
 
 def test_no_more_than_the_maximum_number_of_photos(people, info):
     rule = info["profile"]["photos"]
-    if not rule["enabled"]:
+    if rule["max"] == 0:
         pytest.skip("photos are off here")
     person = people[-1]
     added = []

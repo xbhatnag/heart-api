@@ -179,10 +179,9 @@ def people(api) -> list[Person]:
             r = person.put("/me/profile", json=build_profile(api.info, n))
             assert r.status_code in (200, 201), f"can't build a profile for {person.email}: {r.text}"
         photos = api.info["profile"]["photos"]
-        if photos["enabled"]:
-            for _ in range(max(0, photos["min"] - len(person.me()["photos"]))):
-                r = person.post("/me/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")})
-                assert r.status_code == 201, r.text
+        for _ in range(max(0, photos["min"] - len(person.me()["photos"]))):  # (a server without photos has a min of 0)
+            r = person.post("/me/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")})
+            assert r.status_code == 201, r.text
         selfie = api.info["profile"]["selfie_pose"]
         if selfie["enabled"] and not person.me()["selfie_pose"]:  # where a server uses it, it is required of everyone
             make_selfie(person, selfie, api.selfie_observed if not api.selfie_observed else None)
