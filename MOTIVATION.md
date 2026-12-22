@@ -8,7 +8,7 @@ I questioned my self worth, felt incredibly lonely, developed issues with my bod
 
 The only reason I don't regret my experience is because I eventually found my partner (now fiancé) on Hinge.
 
-My story had a happy ending, but it had a cost. Most people have endured worse on dating apps:
+My story has a happy ending, but it came at a cost. Many have endured worse on dating apps:
 * Dishonesty and misrepresentation
 * Safety and harassment issues
 * Superficiality of users
