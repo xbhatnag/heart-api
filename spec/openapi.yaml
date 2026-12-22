@@ -10,10 +10,10 @@ info:
   title: Heart
   description: >-
     An open-source intimacy API: accounts, profiles, a deck, reactions and matches, and what a server chooses to offer, declared
-    in GET /server.
+    in GET /config.
   version: 0.1.0
 paths:
-  /server:
+  /config:
     get:
       tags:
       - server
@@ -482,7 +482,7 @@ paths:
       description: >-
         The server picks a pose at random and starts the clock: record `seconds` of video of yourself holding it, and have
         it uploaded (`POST /me/selfie-pose`) before `expires_at`. Asking again while it hasn't expired returns the same pose,
-        so asking is no way to draw another; after it expires you are given a new one. The pose is never in `GET /server`.
+        so asking is no way to draw another; after it expires you are given a new one. The pose is never in `GET /config`.
       operationId: selfie_pose_challenge_me_selfie_pose_challenge_post
       responses:
         '200':
@@ -1002,7 +1002,7 @@ components:
           - type: 'null'
           title: Birth Date
           description: >-
-            Required when the server sets a minimum age (`age.minimum` in GET /server). The server checks it against the minimum
+            Required when the server sets a minimum age (`age.minimum` in GET /config). The server checks it against the minimum
             and then discards it: it is never stored or logged.
         accepted:
           additionalProperties:
@@ -1016,7 +1016,7 @@ components:
           title: Accepted
           description: >-
             The version of each legal document the person accepted, for every document the server defines (`legal` in GET
-            /server). A missing one is a 422; a version that is no longer current is a 409.
+            /config). A missing one is a 422; a version that is no longer current is a 409.
       additionalProperties: false
       type: object
       required:
@@ -2378,7 +2378,7 @@ components:
       - rate_limits
       - transparency
       title: ServerInfo
-      description: 'Response of GET /server: what this server offers and requires.'
+      description: 'Response of GET /config: what this server offers and requires.'
     ServerSection:
       properties:
         name:
@@ -2623,7 +2623,7 @@ components:
             $ref: '#/components/schemas/RateLimitStats'
           type: object
           title: Rate Limits
-          description: One entry per rate-limited action the server limits (`rate_limits` in GET /server).
+          description: One entry per rate-limited action the server limits (`rate_limits` in GET /config).
       additionalProperties: false
       type: object
       required:
@@ -2666,7 +2666,7 @@ components:
           description: >-
             Every statistic is published as a range of this width, so no count is exact and a small group can't be picked
             out. At least 5. Null publishes EXACT counts instead, where a small number can single people out. The server says
-            so in GET /server, so it can't be hidden.
+            so in GET /config, so it can't be hidden.
           default: 10
       additionalProperties: false
       type: object

@@ -1,7 +1,7 @@
 """Black-box fixtures: a base URL, a pool of already-registered accounts, and what the server says it requires.
 
 The suite never creates accounts or reads email. It is given accounts that are already registered and confirmed
-(HEART_ACCOUNTS), logs each in once, and builds each profile from what GET /server says the server requires.
+(HEART_ACCOUNTS), logs each in once, and builds each profile from what GET /config says the server requires.
 """
 
 import itertools
@@ -100,7 +100,7 @@ class Api:
     def __init__(self, base_url: str):
         self.watch = SpecWatch()  # every response is checked against spec/openapi.yaml; test_zz_the_spec reports what's wrong
         self.http = httpx.Client(base_url=base_url, timeout=30, event_hooks={"response": [self.watch.hook]})
-        self.info = self.http.get("/server").json()
+        self.info = self.http.get("/config").json()
         self.selfie_observed: dict = {}  # what the server said while the first account made its selfie-pose video
 
 

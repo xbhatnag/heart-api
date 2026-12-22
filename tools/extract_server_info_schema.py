@@ -1,4 +1,4 @@
-"""Write spec/server-info.schema.json: the JSON Schema of what GET /server publishes.
+"""Write spec/server-info.schema.json: the JSON Schema of what GET /config publishes.
 
 That document is also the schema of a server's *published settings*: the part of a server's configuration that
 belongs to the API (photo counts, questions, legal documents, rate limits...). A server's operational settings

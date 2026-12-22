@@ -1,4 +1,4 @@
-"""GET /server and the legal documents: what a server declares."""
+"""GET /config and the legal documents: what a server declares."""
 
 import json
 
@@ -9,7 +9,7 @@ from conftest import SPEC
 
 
 def test_server_info_is_public_and_matches_the_schema(api, server_schema):
-    r = api.http.get("/server")  # no login
+    r = api.http.get("/config")  # no login
     assert r.status_code == 200
     jsonschema.Draft202012Validator(server_schema).validate(r.json())
 

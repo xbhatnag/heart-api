@@ -51,7 +51,7 @@
     "transparency"
   ],
   "title": "ServerInfo",
-  "description": "Response of GET /server: what this server offers and requires.",
+  "description": "Response of GET /config: what this server offers and requires.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://heart.example/server-info.schema.json",
   "$defs": {
@@ -801,7 +801,7 @@
             }
           ],
           "title": "Round To",
-          "description": "Every statistic is published as a range of this width, so no count is exact and a small group can't be picked out. At least 5. Null publishes EXACT counts instead, where a small number can single people out. The server says so in GET /server, so it can't be hidden.",
+          "description": "Every statistic is published as a range of this width, so no count is exact and a small group can't be picked out. At least 5. Null publishes EXACT counts instead, where a small number can single people out. The server says so in GET /config, so it can't be hidden.",
           "default": 10
         }
       },
