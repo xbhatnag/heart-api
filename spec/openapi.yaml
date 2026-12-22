@@ -467,9 +467,10 @@ paths:
         The profile is checked against the rules the server publishes (`profile` in `GET /config`). A 422 says which rule is
         broken, and nothing is saved:
 
-        - **`description`**: the length limits, and whether one is required, if the server uses descriptions at all.
-        - **`socials`**: at least one link (they are how matches reach each other), at most the server's maximum, from the
-          platforms it accepts, and a link for each platform it requires.
+        - **`description`**: at least `min_length` characters, which makes it required when that is above 0, and at most
+          `max_length` (`profile.description` in `GET /config`).
+        - **`socials`**: at least one link (they are how matches reach each other), each on one of the platforms the server
+          defines (`profile.socials.platforms`). They are shown only to people you match with, never on a card.
         - **`answers`**: answers to the server's own questions (`prompts`): only its questions, each once, within its length
           limits, with the questions it requires and the minimum number of answers.
         - **`choices`**: answers to its multiple-choice prompts, using its options (capitals don't matter; they are stored as
@@ -850,9 +851,8 @@ paths:
         Everyone you have matched with, newest first. A match is made when two people have each reacted to the other
         (`POST /react`), and neither has hidden the other.
 
-        Each entry is the other person's full profile **with their social links**, which a match always has, even on a server
-        that doesn't show links before a match (`profile.socials.show_before_match` in `GET /config`). Heart has no chat: the
-        links are how matched people reach each other. An entry also has `matched_at`, and the emoji each of you sent:
+        Each entry is the other person's full profile **with their social links**, which only a match ever sees. Heart has no
+        chat: the links are how matched people reach each other. An entry also has `matched_at`, and the emoji each of you sent:
         `their_reaction` and `your_reaction`.
 
         All matches are returned at once, not in pages. A match disappears from the list, for both people, when either one
@@ -989,7 +989,7 @@ paths:
         account's id, which is what a reported profile shows); giving both, or neither, is a 422. No match is a 404.
 
         The answer has what is needed to act and nothing more: the email address, whether it is confirmed, when the account was
-        made, its status (`active` or `suspended`) and any suspension note, and the profile as other people see it, with its
+        made, its status (`active` or `suspended`) and any suspension note, and the profile as a match sees it, with its
         social links. Never a password.
 
         **Looking is recorded** in the audit log (`GET /admin/audit`), even when nothing is found. The log says that an account
@@ -1322,9 +1322,9 @@ components:
           title: Suspension Note
         profile:
           anyOf:
-          - $ref: '#/components/schemas/PublicProfile'
+          - $ref: '#/components/schemas/MatchedProfile'
           - type: 'null'
-          description: Null until the profile is created.
+          description: The profile as a match sees it, with its social links. Null until the profile is created.
       additionalProperties: false
       type: object
       required:
@@ -1662,34 +1662,32 @@ components:
       title: DeleteAccount
     DescriptionFeature:
       properties:
-        enabled:
-          type: boolean
-          title: Enabled
-          default: true
-        required:
-          type: boolean
-          title: Required
-          default: false
         min_length:
           type: integer
           minimum: 0.0
           title: Min Length
-          description: Fewest characters a description may have when given.
+          description: |-
+            Fewest characters a description must have, not counting spaces at either end. **0 means a description is optional;
+            1 or more requires one**, at least that long. There is no separate switch for requiring it.
           default: 0
         max_length:
           type: integer
           maximum: 10000.0
           minimum: 1.0
           title: Max Length
+          description: >-
+            Most characters a description may have. A description is always allowed; a server limits how much people can
+            write.
           default: 1000
       additionalProperties: false
       type: object
       required:
-      - enabled
-      - required
       - min_length
       - max_length
       title: DescriptionFeature
+      description: >-
+        What a profile's description may be. It is always allowed, and these two lengths are all a server sets: how short it may
+        be (which is also how a server requires one) and how long.
     EmailRules:
       properties:
         allowed_domains:
@@ -1866,6 +1864,8 @@ components:
             $ref: '#/components/schemas/SocialLink'
           type: array
           title: Socials
+          description: >-
+            How to reach them: their social links. Only people who match see these, and every profile has at least one.
       additionalProperties: false
       type: object
       required:
@@ -1878,6 +1878,8 @@ components:
       - selfie_pose
       - socials
       title: MatchedProfile
+      description: >-
+        A profile as a match sees it: everything on a card, plus their social links.
     Me:
       properties:
         id:
@@ -2311,16 +2313,6 @@ components:
           description: >-
             Their selfie-pose video and the pose they were asked to hold. Null only on a server that doesn't use them: where
             it does, it is required, so everyone you can see has one.
-        socials:
-          anyOf:
-          - items:
-              $ref: '#/components/schemas/SocialLink'
-            type: array
-          - type: 'null'
-          title: Socials
-          description: >-
-            Null in the deck unless the server shows social links before a match (`profile.socials.show_before_match`); matches
-            always have them.
       additionalProperties: false
       type: object
       required:
@@ -2331,9 +2323,9 @@ components:
       - choices
       - photos
       - selfie_pose
-      - socials
       title: PublicProfile
-      description: What anyone browsing sees. Social links only on servers that show them before a match.
+      description: >-
+        What anyone browsing sees. Social links are not here: they come only with a match (see `MatchedProfile`).
     RateLimit:
       properties:
         limit:
@@ -2702,6 +2694,10 @@ components:
           maxLength: 30
           minLength: 1
           title: Platform
+          description: >-
+            One of the platforms the server defines (`profile.socials.platforms` in `GET /config`). Agreed names are
+            `instagram`, `facebook_messenger`, `discord`, `signal`, `phone_number`, `snapchat` and `email`; a server may define
+            others.
           examples:
           - instagram
         handle:
@@ -2709,6 +2705,9 @@ components:
           maxLength: 100
           minLength: 1
           title: Handle
+          description: >-
+            How to reach them on that platform: a username, a phone number or an email address, as the platform uses it. It is
+            shown to a match as written.
           examples:
           - '@alice'
       additionalProperties: false
@@ -2717,56 +2716,35 @@ components:
       - platform
       - handle
       title: SocialLink
+      description: One way for a match to reach a person.
     SocialsFeature:
       properties:
-        min:
-          type: integer
-          maximum: 20.0
-          minimum: 1.0
-          title: Min
-          description: Links a profile must have (at least 1).
-          default: 1
-        max:
-          type: integer
-          maximum: 20.0
-          minimum: 1.0
-          title: Max
-          default: 5
         platforms:
-          anyOf:
-          - items:
-              type: string
-              maxLength: 30
-              minLength: 1
-            type: array
-            minItems: 1
-          - type: 'null'
-          title: Platforms
-          description: Allowed platforms, e.g. ['instagram', 'mastodon']. Omit to allow any.
-        show_before_match:
-          type: boolean
-          title: Show Before Match
-          description: >-
-            Whether social links appear on profiles in the deck. Off: they are revealed only to people who match.
-          default: false
-        required:
           items:
             type: string
             maxLength: 30
             minLength: 1
+            pattern: ^[a-z0-9_]+$
           type: array
-          title: Required
-          description: Platforms every profile must have a link for. They count towards `min`.
+          maxItems: 30
+          minItems: 1
+          title: Platforms
+          description: |-
+            The platforms this server lets people give a contact on. **Every profile must have at least one social link**, each
+            on one of these platforms.
+
+            Names are lowercase letters, digits and underscores. A server may define any platform it likes, but clients do
+            better when communities agree on names, so use these where they fit: `instagram`, `facebook_messenger`,
+            `discord`, `signal`, `phone_number`, `snapchat` and `email`. Clients recognise those names (an icon, a way to
+            open them) and show any other as it is named.
       additionalProperties: false
       type: object
       required:
-      - min
-      - max
       - platforms
-      - show_before_match
-      - required
       title: SocialsFeature
-      description: Social links are how matched people reach each other, so every profile needs at least one.
+      description: >-
+        Social links are how matched people reach each other, so every profile needs at least one. They are shown only to
+        people who match: never on a card in a deck.
     Stat:
       properties:
         at_least:

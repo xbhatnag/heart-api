@@ -40,42 +40,50 @@ def test_a_name_cannot_be_changed_once_set(people, info):
     assert person.patch("/me/profile", json={"name": before["name"]}).status_code == 200  # the same name is fine
 
 
-def test_a_server_that_requires_a_description_refuses_an_empty_one(people, info):
+def test_the_only_description_settings_are_its_two_lengths(info):
     rule = info["profile"]["description"]
-    if not (rule["enabled"] and rule["required"]):
-        pytest.skip("descriptions aren't required here")
+    assert set(rule) == {"min_length", "max_length"}  # always allowed; a minimum above 0 is how a server requires one
+    assert 0 <= rule["min_length"] <= rule["max_length"] <= 10000
+
+
+def test_a_server_with_a_minimum_above_zero_refuses_an_empty_or_a_short_description(people, info):
+    rule = info["profile"]["description"]
+    if rule["min_length"] == 0:
+        pytest.skip("a description is optional here")
     assert people[0].patch("/me/profile", json={"description": ""}).status_code == 422
+    assert people[0].patch("/me/profile", json={"description": "x" * (rule["min_length"] - 1)}).status_code == 422
+
+
+def test_a_server_with_no_minimum_lets_a_person_leave_the_description_empty(people, info):
+    if info["profile"]["description"]["min_length"] > 0:
+        pytest.skip("a description is required here")
+    person = people[-1]
+    before = person.me()["description"]
+    try:
+        assert person.patch("/me/profile", json={"description": ""}).status_code == 200
+    finally:
+        person.patch("/me/profile", json={"description": before})
 
 
 def test_a_description_over_the_servers_maximum_is_refused(people, info):
     rule = info["profile"]["description"]
-    if not rule["enabled"]:
-        pytest.skip("descriptions are off here")
     assert people[0].patch("/me/profile", json={"description": "x" * (rule["max_length"] + 1)}).status_code == 422
 
 
-def test_more_social_links_than_the_maximum_are_refused(people, info):
-    rule = info["profile"]["socials"]
-    platform = (rule["platforms"] or ["instagram"])[0]
-    too_many = [{"platform": platform, "handle": f"@h{i}"} for i in range(rule["max"] + 1)]
-    assert people[0].patch("/me/profile", json={"socials": too_many}).status_code == 422
+def test_a_platform_the_server_does_not_define_is_refused(people, info):
+    assert "not_a_listed_platform" not in info["profile"]["socials"]["platforms"]
+    r = people[0].patch("/me/profile", json={"socials": [{"platform": "not_a_listed_platform", "handle": "@x"}]})
+    assert r.status_code == 422
 
 
-def test_a_platform_the_server_does_not_accept_is_refused(people, info):
-    rule = info["profile"]["socials"]
-    if rule["platforms"] is None:
-        pytest.skip("any platform is accepted here")
-    assert people[0].patch("/me/profile", json={"socials": [{"platform": "not-a-listed-platform", "handle": "@x"}]}).status_code == 422
-
-
-def test_required_social_platforms_cannot_be_dropped(people, info):
-    required = info["profile"]["socials"]["required"]
-    if not required:
-        pytest.skip("no platform is required here")
-    other = [p for p in (info["profile"]["socials"]["platforms"] or ["tiktok"]) if p not in required]
-    if not other:
-        pytest.skip("every accepted platform is required")
-    assert people[0].patch("/me/profile", json={"socials": [{"platform": other[0], "handle": "@x"}]}).status_code == 422
+def test_a_link_on_any_platform_the_server_defines_is_accepted(people, info):
+    person = people[-1]
+    before = person.me()["socials"]
+    try:
+        for platform in info["profile"]["socials"]["platforms"]:
+            assert person.patch("/me/profile", json={"socials": [{"platform": platform, "handle": "@x"}]}).status_code == 200, platform
+    finally:
+        person.patch("/me/profile", json={"socials": before})
 
 
 def test_an_answer_to_an_unknown_question_is_refused(people, info):

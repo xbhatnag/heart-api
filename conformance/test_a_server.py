@@ -31,8 +31,10 @@ def test_the_deck_size_is_set_by_the_server(info):
     assert set(info["admirers"]) == {"size"} and 1 <= info["admirers"]["size"] <= 50  # its own, not the deck's
 
 
-def test_every_profile_needs_at_least_one_social_link(info):
-    assert info["profile"]["socials"]["min"] >= 1
+def test_a_server_defines_the_platforms_for_social_links_and_nothing_else_about_them(info):
+    socials = info["profile"]["socials"]
+    assert set(socials) == {"platforms"}  # every profile needs at least one link, and they show only to a match: no settings
+    assert 1 <= len(socials["platforms"]) <= 30 and len(set(socials["platforms"])) == len(socials["platforms"])
 
 
 def test_each_defined_legal_document_is_served_as_markdown_at_its_published_version(api, info):

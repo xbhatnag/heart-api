@@ -53,7 +53,7 @@ def test_someone_who_reacts_to_you_is_an_admirer_with_their_emoji_and_not_in_you
     assert set(admirer) == {"profile", "reaction"}
     assert admirer["reaction"] == {"emoji": "😘"}
     assert admirer["profile"]["id"] == a.id
-    assert set(admirer["profile"]) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose", "socials"}  # a card
+    assert set(admirer["profile"]) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}  # a card
     assert b.email not in str(admirer) and a.email not in str(admirer)
     assert a.id not in deck_ids(b)  # nobody is in two places
     assert b.id not in admirer_ids(a)  # and you aren't your admirer's admirer

@@ -216,21 +216,11 @@
     },
     "DescriptionFeature": {
       "properties": {
-        "enabled": {
-          "type": "boolean",
-          "title": "Enabled",
-          "default": true
-        },
-        "required": {
-          "type": "boolean",
-          "title": "Required",
-          "default": false
-        },
         "min_length": {
           "type": "integer",
           "minimum": 0.0,
           "title": "Min Length",
-          "description": "Fewest characters a description may have when given.",
+          "description": "Fewest characters a description must have, not counting spaces at either end. **0 means a description is optional;\n1 or more requires one**, at least that long. There is no separate switch for requiring it.",
           "default": 0
         },
         "max_length": {
@@ -238,18 +228,18 @@
           "maximum": 10000.0,
           "minimum": 1.0,
           "title": "Max Length",
+          "description": "Most characters a description may have. A description is always allowed; a server limits how much people can write.",
           "default": 1000
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
-        "enabled",
-        "required",
         "min_length",
         "max_length"
       ],
-      "title": "DescriptionFeature"
+      "title": "DescriptionFeature",
+      "description": "What a profile's description may be. It is always allowed, and these two lengths are all a server sets: how short it may be (which is also how a server requires one) and how long."
     },
     "EmailRules": {
       "properties": {
@@ -719,67 +709,27 @@
     },
     "SocialsFeature": {
       "properties": {
-        "min": {
-          "type": "integer",
-          "maximum": 20.0,
-          "minimum": 1.0,
-          "title": "Min",
-          "description": "Links a profile must have (at least 1).",
-          "default": 1
-        },
-        "max": {
-          "type": "integer",
-          "maximum": 20.0,
-          "minimum": 1.0,
-          "title": "Max",
-          "default": 5
-        },
         "platforms": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string",
-                "maxLength": 30,
-                "minLength": 1
-              },
-              "type": "array",
-              "minItems": 1
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Platforms",
-          "description": "Allowed platforms, e.g. ['instagram', 'mastodon']. Omit to allow any."
-        },
-        "show_before_match": {
-          "type": "boolean",
-          "title": "Show Before Match",
-          "description": "Whether social links appear on profiles in the deck. Off: they are revealed only to people who match.",
-          "default": false
-        },
-        "required": {
           "items": {
             "type": "string",
             "maxLength": 30,
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
           },
           "type": "array",
-          "title": "Required",
-          "description": "Platforms every profile must have a link for. They count towards `min`."
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Platforms",
+          "description": "The platforms this server lets people give a contact on. **Every profile must have at least one social link**, each\non one of these platforms.\n\nNames are lowercase letters, digits and underscores. A server may define any platform it likes, but clients do\nbetter when communities agree on names, so use these where they fit: `instagram`, `facebook_messenger`,\n`discord`, `signal`, `phone_number`, `snapchat` and `email`. Clients recognise those names (an icon, a way to\nopen them) and show any other as it is named."
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
-        "min",
-        "max",
-        "platforms",
-        "show_before_match",
-        "required"
+        "platforms"
       ],
       "title": "SocialsFeature",
-      "description": "Social links are how matched people reach each other, so every profile needs at least one."
+      "description": "Social links are how matched people reach each other, so every profile needs at least one. They are shown only to people who match: never on a card in a deck."
     },
     "TransparencyConfig": {
       "properties": {

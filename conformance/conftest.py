@@ -134,15 +134,11 @@ def build_profile(info: dict, n: int) -> dict:
     profile = info["profile"]
     body: dict = {"name": f"Tester{n}"}
     description = profile["description"]
-    if description["enabled"] and (description["required"] or description["min_length"]):
+    if description["min_length"]:  # above 0, a description is required
         text = "Hello from the conformance suite, number %d. " % n
         text = (text * (description["min_length"] // len(text) + 1))[: max(description["min_length"], 1)]
         body["description"] = text[: description["max_length"]]
-    socials = profile["socials"]
-    platforms = list(dict.fromkeys([*socials["required"], *(socials["platforms"] or ["instagram", "mastodon", "signal"])]))
-    count = max(socials["min"], len(socials["required"]), 1)
-    body["socials"] = [{"platform": platforms[i % len(platforms)], "handle": f"@tester{n}x{i}"} for i in range(count)][: socials["max"]]
-    # Platforms must not repeat sensibly, but a handle can differ: keep distinct platforms where possible.
+    body["socials"] = [{"platform": profile["socials"]["platforms"][0], "handle": f"@tester{n}"}]  # one is all a profile needs
     prompts = profile["prompts"]
     needed = max(prompts["min_answers"], len(prompts["must_answer"]))
     ids = list(dict.fromkeys([*prompts["must_answer"], *(q["id"] for q in prompts["questions"])]))[:needed]

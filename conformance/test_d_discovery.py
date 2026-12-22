@@ -47,16 +47,15 @@ def test_a_card_has_no_account_details(people):
     if not cards:
         pytest.skip("the deck is empty (every pair is used up)")
     for card in cards:
-        assert set(card) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose", "socials"}
+        assert set(card) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}
     assert people[0].email not in str(cards)
 
 
-def test_social_links_are_on_a_card_only_where_the_server_shows_them_before_a_match(people, info):
+def test_social_links_are_never_on_a_card_only_with_a_match(people):
     cards = deck(people[0])
     if not cards:
         pytest.skip("the deck is empty")
-    for card in cards:
-        assert (card["socials"] is not None) == info["profile"]["socials"]["show_before_match"]
+    assert all("socials" not in card for card in cards)
 
 
 def test_the_deck_needs_a_login_and_a_complete_profile(api, people):
@@ -100,7 +99,7 @@ def test_a_one_sided_reaction_is_private_and_a_mutual_one_is_a_match_with_social
     first = react(a, b)
     assert first.status_code == 200 and first.json() == {"matched": False, "match": None}
     assert a.id not in {m["profile"]["id"] for m in b.get("/matches").json()}  # not a match yet
-    assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose", "socials"} for c in deck(b))  # no marker of who reacted to whom
+    assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"} for c in deck(b))  # no marker of who reacted to whom
     second = react(b, a)
     assert second.status_code == 200 and second.json()["matched"] is True
     match = second.json()["match"]
