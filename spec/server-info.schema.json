@@ -456,13 +456,31 @@
           "minLength": 1,
           "title": "Text",
           "description": "The question or sentence stem as people see it: 'A perfect Sunday is...'."
+        },
+        "min_length": {
+          "type": "integer",
+          "maximum": 2000.0,
+          "minimum": 0.0,
+          "title": "Min Length",
+          "description": "Fewest characters in an answer, counted after trimming. Above 0, every profile must answer this question.",
+          "default": 0
+        },
+        "max_length": {
+          "type": "integer",
+          "maximum": 2000.0,
+          "minimum": 1.0,
+          "title": "Max Length",
+          "description": "Most characters in an answer.",
+          "default": 300
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
         "id",
-        "text"
+        "text",
+        "min_length",
+        "max_length"
       ],
       "title": "PromptDef",
       "description": "One question or unfinished sentence that people can answer on their profile."
@@ -478,48 +496,22 @@
           "title": "Questions",
           "description": "The questions people can answer. With none, this feature is off."
         },
-        "must_answer": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array",
-          "title": "Must Answer",
-          "description": "The ids of the questions every profile must answer."
-        },
         "min_answers": {
           "type": "integer",
           "minimum": 0.0,
           "title": "Min Answers",
-          "description": "How many questions a profile must answer in all. The `must_answer` ones count towards it.",
+          "description": "How many questions a profile must answer in all. Questions with a `min_length` above 0 count towards it.",
           "default": 0
-        },
-        "min_length": {
-          "type": "integer",
-          "minimum": 0.0,
-          "title": "Min Length",
-          "description": "Fewest characters in one answer.",
-          "default": 0
-        },
-        "max_length": {
-          "type": "integer",
-          "maximum": 2000.0,
-          "minimum": 1.0,
-          "title": "Max Length",
-          "description": "Most characters in one answer.",
-          "default": 300
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
         "questions",
-        "must_answer",
-        "min_answers",
-        "min_length",
-        "max_length"
+        "min_answers"
       ],
       "title": "PromptsFeature",
-      "description": "Questions and unfinished sentences people answer in their own words. Off while `questions` is empty.\n`must_answer` names questions every profile answers; `min_answers` is how many in total (it counts the\n`must_answer` ones)."
+      "description": "Questions and unfinished sentences people answer in their own words. Off while `questions` is empty.\nA question with a `min_length` above 0 is one every profile answers; `min_answers` is how many in total\n(it counts those ones). Each question sets its own `min_length` and `max_length`."
     },
     "RateLimit": {
       "properties": {

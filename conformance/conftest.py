@@ -140,10 +140,16 @@ def build_profile(info: dict, n: int) -> dict:
         body["description"] = text[: description["max_length"]]
     body["socials"] = [{"platform": profile["socials"]["platforms"][0], "handle": f"@tester{n}"}]  # one is all a profile needs
     prompts = profile["prompts"]
-    needed = max(prompts["min_answers"], len(prompts["must_answer"]))
-    ids = list(dict.fromkeys([*prompts["must_answer"], *(q["id"] for q in prompts["questions"])]))[:needed]
-    text = ("An answer. " * (prompts["min_length"] // 11 + 1))[: max(prompts["min_length"], 5)]
-    body["answers"] = [{"question_id": q, "text": text[: prompts["max_length"]]} for q in ids]
+    questions = prompts["questions"]
+    required = [q for q in questions if q["min_length"] > 0]  # a minimum above 0 is how a question is required
+    needed = max(prompts["min_answers"], len(required))
+    chosen = list({q["id"]: q for q in [*required, *questions]}.values())[:needed]  # the required ones first
+
+    def answer_to(q: dict) -> str:
+        text = ("An answer. " * (q["min_length"] // 11 + 1))[: max(q["min_length"], 5)]
+        return text[: q["max_length"]]
+
+    body["answers"] = [{"question_id": q["id"], "text": answer_to(q)} for q in chosen]
     body["choices"] = [
         {"prompt_id": c["id"], "values": [c["options"][0]]} for c in profile["choices"] if c["required"]
     ]

@@ -92,9 +92,23 @@ def test_an_answer_to_an_unknown_question_is_refused(people, info):
 
 
 def test_required_questions_cannot_be_dropped_by_a_patch(people, info):
-    if not info["profile"]["prompts"]["must_answer"] and not info["profile"]["prompts"]["min_answers"]:
+    prompts = info["profile"]["prompts"]
+    if not any(q["min_length"] > 0 for q in prompts["questions"]) and not prompts["min_answers"]:
         pytest.skip("no answers are required here")
     assert people[0].patch("/me/profile", json={"answers": []}).status_code == 422
+
+
+def test_each_question_enforces_its_own_length_limits(people, info):
+    questions = info["profile"]["prompts"]["questions"]
+    if not questions:
+        pytest.skip("this server has no questions")
+    for q in questions:
+        assert 0 <= q["min_length"] <= q["max_length"] <= 2000
+        too_long = [{"question_id": q["id"], "text": "x" * (q["max_length"] + 1)}]
+        assert people[0].patch("/me/profile", json={"answers": too_long}).status_code == 422
+        if q["min_length"] > 1:
+            too_short = [{"question_id": q["id"], "text": "x" * (q["min_length"] - 1)}]
+            assert people[0].patch("/me/profile", json={"answers": too_short}).status_code == 422
 
 
 def test_an_unknown_choice_prompt_or_option_is_refused(people, info):
