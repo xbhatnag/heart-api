@@ -20,7 +20,11 @@ SCHEMA = Path(__file__).resolve().parents[1] / "spec" / "server-info.schema.json
 def setting(name: str, required: bool = True) -> str | None:
     value = os.environ.get(name)
     if not value and required:
-        pytest.exit(f"{name} is not set. See docs/conformance.md.", returncode=2)
+        pytest.exit(
+            f"{name} is not set. The suite needs HEART_BASE_URL, HEART_ACCOUNTS (a JSON file of confirmed accounts: "
+            "[{\"email\", \"password\"}, ...]) and, for the admin tests, HEART_ADMIN_PASSWORD.",
+            returncode=2,
+        )
     return value
 
 
@@ -162,7 +166,7 @@ def people(api) -> list[Person]:
     path = setting("HEART_ACCOUNTS")
     accounts = json.loads(Path(path).read_text())
     if len(accounts) < 3:
-        pytest.exit("HEART_ACCOUNTS needs at least 3 accounts (6 or more is better). See docs/conformance.md.", returncode=2)
+        pytest.exit("HEART_ACCOUNTS needs at least 3 accounts (6 or more is better).", returncode=2)
     out = []
     for n, account in enumerate(accounts):
         person = Person(api, account["email"], account["password"])
