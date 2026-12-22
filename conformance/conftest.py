@@ -124,7 +124,7 @@ def make_selfie(person: "Person", rule: dict, observed: dict | None = None) -> N
     seen["me_before"] = person.me()["selfie_pose"]
     seen["kept"] = answer(person.post("/me/selfie-pose", files=video))
     assert seen["kept"]["status"] == 201, seen["kept"]
-    served = person.get(seen["kept"]["json"]["url"])
+    served = person.get(f"/selfie-poses/{person.id}")
     seen["served"] = {"status": served.status_code, "type": served.headers.get("content-type"), "bytes": served.content}
     seen["me_after"] = person.me()
 

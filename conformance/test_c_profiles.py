@@ -150,7 +150,7 @@ def test_metadata_is_removed_from_a_stored_photo(people, info):
     assert r.status_code == 201, r.text
     photo = r.json()
     try:
-        served = person.get(photo["url"])
+        served = person.get(f"/photos/{photo['id']}")
         assert served.status_code == 200 and served.headers["content-type"] == "image/jpeg"
         assert SECRET not in served.content and served.content[:2] == b"\xff\xd8"
     finally:
@@ -174,7 +174,7 @@ def test_a_photo_can_be_deleted_only_by_its_owner(people, info):
 def test_photos_need_a_login(api, people, info):
     if not info["profile"]["photos"]["enabled"] or not people[0].me()["photos"]:
         pytest.skip("no photo to fetch")
-    assert api.http.get(people[0].me()["photos"][0]["url"]).status_code == 401
+    assert api.http.get(f"/photos/{people[0].me()['photos'][0]['id']}").status_code == 401
 
 
 def test_no_more_than_the_maximum_number_of_photos(people, info):

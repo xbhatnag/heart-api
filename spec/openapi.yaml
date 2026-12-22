@@ -564,8 +564,8 @@ paths:
           photos, or a server that doesn't use photos, is a 422.
         - **Uploads are rate limited** (`upload`, 429). Refused uploads aren't counted.
 
-        Photos are shown in the order they were added, and the first is the one shown on a card. The answer has the photo's `id`
-        and the `url` to fetch it from.
+        Photos are shown in the order they were added, and the first is the one shown on a card. The answer has the photo's `id`,
+        which is what `GET /photos/{photo_id}` takes.
       operationId: upload_photo_me_photos_post
       requestBody:
         content:
@@ -2028,15 +2028,11 @@ components:
         id:
           type: string
           title: Id
-        url:
-          type: string
-          title: Url
-          description: Path to fetch the image (requires auth).
+          description: The photo's id. The image is at `GET /photos/{photo_id}`.
       additionalProperties: false
       type: object
       required:
       - id
-      - url
       title: Photo
     PhotosFeature:
       properties:
@@ -2500,10 +2496,6 @@ components:
           type: string
           title: Pose
           description: What the server asked them to do, in its own words, as it asked.
-        url:
-          type: string
-          title: Url
-          description: Path to fetch the video (requires auth).
         recorded_at:
           type: string
           format: date-time
@@ -2513,12 +2505,12 @@ components:
       type: object
       required:
       - pose
-      - url
       - recorded_at
       title: SelfiePose
       description: |-
         A short video of a person holding a pose the server picked at random when they asked, and that pose. The server
-        never checks the video against the pose: it is shown to everyone who can see the profile, and they judge.
+        never checks the video against the pose: it is shown to everyone who can see the profile, and they judge. The video
+        itself is at `GET /selfie-poses/{profile_id}`, with the id of the profile it belongs to.
     SelfiePoseChallenge:
       properties:
         pose:

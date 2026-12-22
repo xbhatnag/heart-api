@@ -56,7 +56,7 @@ def test_what_is_not_a_video_of_the_right_length_is_refused_and_does_not_use_up_
 
 def test_the_video_is_kept_with_the_pose_the_server_gave_and_has_no_metadata(observed):
     kept = observed["kept"]["json"]
-    assert kept["pose"] == observed["given"]["json"]["pose"] and kept["url"] and kept["recorded_at"]
+    assert kept["pose"] == observed["given"]["json"]["pose"] and kept["recorded_at"] and set(kept) == {"pose", "recorded_at"}
     after = observed["me_after"]
     assert after["selfie_pose"] == kept and after["selfie_pose_missing"] is False and after["complete"] is True
     served = observed["served"]
@@ -89,7 +89,7 @@ def test_everyone_who_can_see_a_profile_sees_its_video_and_the_pose(api, pairs, 
     if viewer is None:
         pytest.skip("no unused pair of accounts left")
     pairs.use(owner, viewer)
-    url = owner.me()["selfie_pose"]["url"]
+    url = f"/selfie-poses/{owner.id}"
     assert viewer.get(url).status_code == 200  # nothing stands between them, so the viewer may see it
     assert api.http.get(url).status_code == 401  # but it needs a login
     card = next((c for c in viewer.get("/deck").json() if c["id"] == owner.id), None)
