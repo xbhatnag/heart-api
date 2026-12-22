@@ -10,20 +10,6 @@ info:
   title: Heart
   description: |-
     Heart is an API for online dating that encourage fairness, transparency, honesty, safety and true connection.
-
-    **Rate limits.** A server may limit how often some things are done (logging in, signing up, uploading, reacting, asking
-    for an emailed code, resetting a password). The limits are not published anywhere: there is nothing about them in
-    `GET /config`. A client finds out where it stands from the headers of the requests that are limited, as on Mastodon.
-
-    - `X-RateLimit-Limit`: how many uses the limit allows.
-    - `X-RateLimit-Remaining`: how many are left before the limit is reached.
-    - `X-RateLimit-Reset`: when the count starts again, as a UTC timestamp such as `2026-12-22T14:30:00Z`: the end of the
-      current window, or of the cooldown once the limit has been reached.
-
-    The use that reaches the limit is allowed (`Remaining` is then 0) and starts a cooldown. Until it ends, the limited action
-    is refused with a 429 and `Retry-After` (in seconds), and these headers still say when it ends. When a request meets more
-    than one limit, the headers describe the tightest. A request that is not limited carries none of them, and a client must
-    not rely on them being there.
   version: 0.1.0
 paths:
   /config:
@@ -163,7 +149,9 @@ paths:
           and the date is thrown away: it is never stored or logged. Younger than the minimum is a 403 `too_young`, with
           `minimum_age`.
         - **The address.** One that already has a *confirmed* account is a 409 `email_in_use`. One with only an unconfirmed
-          account doesn't block its real owner: the old claim is replaced. Codes are limited per address (`email_code`).
+          account doesn't block its real owner: the old claim is replaced. One whose confirmed account was deleted less than
+          `accounts.email.reuse_delay_days` days ago is a 409 `email_delay`, with `available_at`, the moment it can sign up
+          again. Codes are limited per address (`email_code`).
 
         The code works for 15 minutes. An account that is never confirmed is deleted after `accounts.unconfirmed_hours`.
       operationId: create_account_accounts_post
@@ -183,7 +171,9 @@ paths:
         '403':
           description: Younger than the server's minimum age (`too_young`).
         '409':
-          description: That address already has a confirmed account (`email_in_use`).
+          description: >-
+            That address already has a confirmed account (`email_in_use`), or had one deleted too recently (`email_delay`, with
+            `available_at`).
         '422':
           description: A required field is missing, the person has not agreed (`agreed`), or the address isn't allowed.
         '429':
@@ -423,8 +413,9 @@ paths:
       summary: Delete your account
       description: >-
         Deletes your account and everything about it: your profile, photos, selfie-pose video, reactions, matches, sessions and
-        email address, which becomes free to sign up with again. **It can't be undone**, and it is the only way to get a
-        different name, since a name can never be changed. You must give your password (a wrong one is a 403 `wrong_password`,
+        email address, which can sign up again once the server's email delay has passed (`accounts.email.reuse_delay_days`: 0
+        means at once). **It can't be undone**, and it is the only way to get a different name, since a name can never be
+        changed. You must give your password (a wrong one is a 403 `wrong_password`,
         limited like login attempts). It is also the way out for someone who does not want to continue under a changed
         terms of service or policy (`GET /legal/{document}`). Anyone you were matched with simply no longer sees the match.
       operationId: delete_me_me_deletion_post
@@ -1860,10 +1851,20 @@ components:
           - type: 'null'
           title: Allowed Domains
           description: 'Only addresses at one of these domains are accepted (an exact match). Null: any address.'
+        reuse_delay_days:
+          type: integer
+          maximum: 365
+          minimum: 0
+          title: Reuse Delay Days
+          default: 0
+          description: >-
+            How many days must pass after a confirmed account is deleted before its address can make another. 0: no delay, the
+            address is free at once. Only a hash of the address is kept, and only for this long.
       additionalProperties: false
       type: object
       required:
       - allowed_domains
+      - reuse_delay_days
       title: EmailRules
     HTTPValidationError:
       properties:

@@ -32,6 +32,12 @@ def test_the_dating_pool_size_is_set_by_the_server(info):
     assert set(info["admirers"]) == {"size"} and 1 <= info["admirers"]["size"] <= 50  # its own, not the dating pool's
 
 
+def test_the_email_delay_is_a_number_of_days_the_server_sets(info):
+    email = info["accounts"]["email"]
+    assert set(email) == {"allowed_domains", "reuse_delay_days"}
+    assert isinstance(email["reuse_delay_days"], int) and 0 <= email["reuse_delay_days"] <= 365  # 0: an address is free at once
+
+
 def test_a_server_defines_the_platforms_for_social_links_and_nothing_else_about_them(info):
     socials = info["profile"]["socials"]
     assert set(socials) == {"platforms"}  # every profile needs at least one link, and they show only to a match: no settings

@@ -256,12 +256,21 @@
           ],
           "title": "Allowed Domains",
           "description": "Only addresses at one of these domains are accepted (an exact match). Null: any address."
+        },
+        "reuse_delay_days": {
+          "type": "integer",
+          "maximum": 365,
+          "minimum": 0,
+          "title": "Reuse Delay Days",
+          "default": 0,
+          "description": "How many days must pass after a confirmed account is deleted before its address can make another. 0: no delay, the address is free at once. Only a hash of the address is kept, and only for this long."
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
-        "allowed_domains"
+        "allowed_domains",
+        "reuse_delay_days"
       ],
       "title": "EmailRules"
     },
