@@ -652,7 +652,7 @@ paths:
       description: >-
         The image itself (not JSON), with its own content type: `image/jpeg`, `image/png` or `image/webp`. It needs the
         `Authorization` header, so a client can't point an `<img src>` straight at it: fetch it with the token and show it from
-        the bytes. You can fetch your own photos, and those on the profile of anyone you can see or are matched with. Anything
+        the bytes. You can fetch your own photos, and those on a profile you can read (`GET /profiles/{profile_id}`). Anything
         else is a 404, the same as a photo that doesn't exist, so this can't be used to find out who is on the server. The
         answer may be cached privately for an hour.
       operationId: get_photo_photos__photo_id__get
@@ -746,8 +746,8 @@ paths:
       description: >-
         The selfie-pose video itself (not JSON), with its own content type: `video/mp4`, `video/quicktime` or `video/webm`. It
         needs the `Authorization` header, so a client fetches it with the token and plays it from the bytes. `profile_id` is the
-        id of the profile it belongs to. You can fetch your own, and the video of anyone you can see or are matched with, under
-        the same rules as photos. Anything else is a 404, the same as a video that doesn't exist. The answer may be cached
+        id of the profile it belongs to. You can fetch your own, and the video of a profile you can read (`GET /profiles/{profile_id}`),
+        under the same rules as photos. Anything else is a 404, the same as a video that doesn't exist. The answer may be cached
         privately for an hour.
       operationId: get_selfie_pose_selfie_poses__profile_id__get
       security:
@@ -765,6 +765,47 @@ paths:
           description: Successful Response
         '404':
           description: No such video, or you can't see its owner.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /profiles/{profile_id}:
+    get:
+      tags:
+      - discovery
+      summary: Read someone's profile
+      description: >-
+        What anyone browsing sees of a profile (see `PublicProfile`). Every list in the API names people by `profile_id` only
+        (`GET /dating-pool`, `GET /admirers`, `GET /matches`), and this is how a client reads who they are. Their social
+        links are not here: they come with a match, on `GET /matches`.
+
+        You can read your own profile, and the profile of someone who is in your dating pool, someone who has reacted to you
+        (an admirer), someone you have reacted to, and someone you have matched with. Anything else is a 404, the same as a
+        profile that doesn't exist, so this can't be used to find out who is on the server or to look at more people than
+        your dating pool gives you. Someone can also stop being readable between the list and this request (they hid you,
+        paused, were suspended or deleted their account): a client treats a 404 as that person having left.
+      operationId: get_profile_profiles__profile_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        description: The `id` of a profile, from `GET /dating-pool`, `GET /admirers` or `GET /matches`. It is the same as the account's id.
+        schema:
+          type: string
+          title: Profile Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfile'
+        '404':
+          description: No such profile, or you can't see it.
         '422':
           description: Validation Error
           content:
@@ -845,7 +886,7 @@ paths:
       - discovery
       summary: People you haven't decided on
       description: >-
-        Your dating pool: up to `dating_pool.size` people (set by the server; there is no way to ask for more or fewer), drawn
+        Your dating pool, as a list of profile ids: read each with `GET /profiles/{profile_id}`. It has up to `dating_pool.size` people (set by the server; there is no way to ask for more or fewer), drawn
         at random. It is stable: every request returns the same people in the same order, on any device, until you have decided
         on every one of them by reacting (`POST /react`) or hiding (`POST /hide`). Only then does the next request draw the next
         dating pool: there is no way to ask for it early. People who drop out on their own (they hid you, were suspended or deleted, or
@@ -861,9 +902,10 @@ paths:
             application/json:
               schema:
                 items:
-                  $ref: '#/components/schemas/PublicProfile'
+                  type: string
                 type: array
                 title: Response Get Dating Pool Dating Pool Get
+                description: The `id` of each person in your dating pool, in a stable order.
         '403':
           description: >-
             You are paused (`paused`, with `resume_at` if you paused yourself). See `GET /discovery`.
@@ -875,7 +917,7 @@ paths:
       - discovery
       summary: People who have reacted to you and whom you haven't decided on
       description: >-
-        Your admirers, with the emoji each sent you. It works like the dating pool: a batch of up to `admirers.size` people (its
+        Your admirers, by profile id (read each with `GET /profiles/{profile_id}`), with the emoji each sent you. It works like the dating pool: a batch of up to `admirers.size` people (its
         own setting, not `dating_pool.size`), drawn at random from everyone who has reacted to you and whom you haven't decided on.
         It is stable: every request returns the same people in the same order, on any device, until you have decided on every
         one of them by reacting back (`POST /react`, which is a match) or hiding (`POST /hide`). Only then does the next request
@@ -945,9 +987,9 @@ paths:
         Everyone you have matched with, newest first. A match is made when two people have each reacted to the other
         (`POST /react`), and neither has hidden the other.
 
-        Each entry is the other person's full profile **with their social links**, which only a match ever sees. Heart has no
-        chat: the links are how matched people reach each other. An entry also has `matched_at`, and the emoji each of you sent:
-        `their_reaction` and `your_reaction`.
+        Each entry names the other person by `profile_id` (read it with `GET /profiles/{profile_id}`) and carries **their
+        social links**, which only a match ever sees. Heart has no chat: the links are how matched people reach each other. An
+        entry also has `matched_at`, and the emoji each of you sent: `their_reaction` and `your_reaction`.
 
         All matches are returned at once, not in pages. A match disappears from the list, for both people, when either one
         hides the other (`POST /hide`), or when either account is deleted or suspended.
@@ -1414,7 +1456,7 @@ components:
           description: What the person was told when it was suspended. Null if it isn't suspended.
         profile:
           anyOf:
-          - $ref: '#/components/schemas/MatchedProfile'
+          - $ref: '#/components/schemas/AdminProfile'
           - type: 'null'
           description: The profile as a match sees it, with its social links. Null until the profile is created.
       additionalProperties: false
@@ -1454,16 +1496,17 @@ components:
       title: AdminSession
     Admirer:
       properties:
-        profile:
-          $ref: '#/components/schemas/PublicProfile'
-          description: The person who reacted, as a card. Their social links come only if you match.
+        profile_id:
+          type: string
+          title: Profile Id
+          description: The person who reacted. Read their profile with `GET /profiles/{profile_id}`. Their social links come only if you match.
         reaction:
           $ref: '#/components/schemas/ReactionView'
           description: The emoji they reacted to you with.
       additionalProperties: false
       type: object
       required:
-      - profile
+      - profile_id
       - reaction
       title: Admirer
       description: Someone who has reacted to you, and whom you haven't decided on.
@@ -1914,9 +1957,16 @@ components:
           type: string
           title: Id
           description: The match's id.
-        profile:
-          $ref: '#/components/schemas/MatchedProfile'
-          description: "The other person's profile, with their social links: how to reach them."
+        profile_id:
+          type: string
+          title: Profile Id
+          description: The other person. Read their profile with `GET /profiles/{profile_id}`.
+        socials:
+          items:
+            $ref: '#/components/schemas/SocialLink'
+          type: array
+          title: Socials
+          description: "How to reach them: their social links. Only people who match see these, and every profile has at least one."
         matched_at:
           type: string
           format: date-time
@@ -1932,12 +1982,13 @@ components:
       type: object
       required:
       - id
-      - profile
+      - profile_id
+      - socials
       - matched_at
       - their_reaction
       - your_reaction
       title: Match
-    MatchedProfile:
+    AdminProfile:
       properties:
         id:
           type: string
@@ -1994,9 +2045,9 @@ components:
       - photos
       - selfie_pose
       - socials
-      title: MatchedProfile
+      title: AdminProfile
       description: >-
-        A profile as a match sees it: everything on a card, plus their social links.
+        A profile as the admin sees it: everything anyone browsing sees (`PublicProfile`), plus the social links.
     Discovery:
       properties:
         paused:
@@ -2499,7 +2550,8 @@ components:
       - selfie_pose
       title: PublicProfile
       description: >-
-        What anyone browsing sees. Social links are not here: they come only with a match (see `MatchedProfile`).
+        What anyone browsing sees, from `GET /profiles/{profile_id}`. Social links are not here: they come only with a match,
+        on `GET /matches`.
     RateLimitStats:
       properties:
         tripped_7d:

@@ -20,10 +20,22 @@ def hide(person, other):
     return person.post("/hide", json={"profile_id": other.id})
 
 
-def dating_pool(person) -> list[dict]:
+def dating_pool(person) -> list[str]:
+    """Who is in the dating pool: ids only. Each is read from `GET /profiles/{id}` (see `cards`)."""
     r = person.get("/dating-pool")
     assert r.status_code == 200, r.text
+    assert all(isinstance(member, str) for member in r.json())
     return r.json()
+
+
+def cards(person) -> list[dict]:
+    """The dating pool, read as profiles."""
+    out = []
+    for member in dating_pool(person):
+        r = person.get(f"/profiles/{member}")
+        assert r.status_code == 200, r.text
+        out.append(r.json())
+    return out
 
 
 # ---- the dating pool (these use nobody up) -------------------------------------------------------------------------------
@@ -31,10 +43,10 @@ def dating_pool(person) -> list[dict]:
 
 def test_the_dating_pool_is_other_people_and_never_more_than_the_servers_size(people, info):
     for person in people[:3]:
-        cards = dating_pool(person)
-        assert len(cards) <= info["dating_pool"]["size"]
-        assert person.id not in {c["id"] for c in cards}
-        assert len({c["id"] for c in cards}) == len(cards)
+        members = dating_pool(person)
+        assert len(members) <= info["dating_pool"]["size"]
+        assert person.id not in members
+        assert len(set(members)) == len(members)
 
 
 def test_a_client_cannot_ask_for_more_cards(people, info):
@@ -42,20 +54,20 @@ def test_a_client_cannot_ask_for_more_cards(people, info):
     assert r.status_code == 200 and len(r.json()) <= info["dating_pool"]["size"]
 
 
-def test_a_card_has_no_account_details(people):
-    cards = dating_pool(people[0])
-    if not cards:
+def test_a_profile_has_no_account_details(people):
+    profiles = cards(people[0])
+    if not profiles:
         pytest.skip("the dating pool is empty (every pair is used up)")
-    for card in cards:
+    for card in profiles:
         assert set(card) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}
-    assert people[0].email not in str(cards)
+    assert people[0].email not in str(profiles)
 
 
-def test_social_links_are_never_on_a_card_only_with_a_match(people):
-    cards = dating_pool(people[0])
-    if not cards:
+def test_social_links_are_never_on_a_profile_only_on_a_match(people):
+    profiles = cards(people[0])
+    if not profiles:
         pytest.skip("the dating pool is empty")
-    assert all("socials" not in card for card in cards)
+    assert all("socials" not in card for card in profiles)
 
 
 def test_the_dating_pool_needs_a_login(api, people):
@@ -63,7 +75,7 @@ def test_the_dating_pool_needs_a_login(api, people):
 
 
 def ids(person) -> list[str]:
-    return [card["id"] for card in dating_pool(person)]
+    return dating_pool(person)
 
 
 def test_the_dating_pool_is_the_same_people_in_the_same_order_every_time_you_ask(people):
@@ -82,7 +94,7 @@ def test_the_dating_pool_is_the_same_in_another_session(api, people):
         pytest.skip("every dating pool is empty")
     other = api.http.post("/sessions", json={"email": person.email, "password": person.password}).json()["token"]
     again = api.http.get("/dating-pool", headers={"Authorization": f"Bearer {other}"})
-    assert [c["id"] for c in again.json()] == first  # it belongs to the person, not to the session
+    assert again.json() == first  # it belongs to the person, not to the session
 
 
 def test_two_people_have_their_own_dating_pools(people):
@@ -98,14 +110,15 @@ def test_a_one_sided_reaction_is_private_and_a_mutual_one_is_a_match_with_social
     a, b = pairs.fresh()
     first = react(a, b)
     assert first.status_code == 200 and first.json() == {"matched": False, "match": None}
-    assert a.id not in {m["profile"]["id"] for m in b.get("/matches").json()}  # not a match yet
-    assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"} for c in dating_pool(b))  # no marker of who reacted to whom
+    assert a.id not in {m["profile_id"] for m in b.get("/matches").json()}  # not a match yet
+    assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"} for c in cards(b))  # no marker of who reacted to whom
     second = react(b, a)
     assert second.status_code == 200 and second.json()["matched"] is True
     match = second.json()["match"]
-    assert match["profile"]["id"] == a.id and match["profile"]["socials"]
-    mine = {m["profile"]["id"]: m for m in a.get("/matches").json()}
-    assert b.id in mine and mine[b.id]["profile"]["socials"] and mine[b.id]["id"] == match["id"]
+    assert match["profile_id"] == a.id and match["socials"]
+    mine = {m["profile_id"]: m for m in a.get("/matches").json()}
+    assert b.id in mine and mine[b.id]["socials"] and mine[b.id]["id"] == match["id"]
+    assert b.get(f"/profiles/{a.id}").json()["name"]  # and who they are is read from their profile
 
 
 def test_repeating_a_reaction_is_harmless_and_does_not_double_the_match(pairs):
@@ -114,14 +127,14 @@ def test_repeating_a_reaction_is_harmless_and_does_not_double_the_match(pairs):
     react(b, a)
     again = react(a, b)
     assert again.status_code == 200 and again.json()["matched"] is True
-    assert len([m for m in a.get("/matches").json() if m["profile"]["id"] == b.id]) == 1
+    assert len([m for m in a.get("/matches").json() if m["profile_id"] == b.id]) == 1
 
 
 def test_a_person_you_reacted_to_leaves_your_dating_pool_but_you_stay_in_theirs(pairs):
     a, b = pairs.fresh()
     react(a, b)
     for _ in range(20):  # the dating pool is a random sample, so look many times: they must never come back
-        assert b.id not in {c["id"] for c in dating_pool(a)}
+        assert b.id not in dating_pool(a)
 
 
 def test_you_cannot_react_to_yourself_or_an_id_that_does_not_exist(people):
@@ -190,10 +203,11 @@ def test_hiding_a_match_ends_it_for_both_and_they_never_meet_again(pairs):
     react(b, a)
     assert hide(a, b).status_code == 204
     for person, other in ((a, b), (b, a)):
-        assert other.id not in {m["profile"]["id"] for m in person.get("/matches").json()}
+        assert other.id not in {m["profile_id"] for m in person.get("/matches").json()}
         assert react(person, other).status_code == 404
+        assert person.get(f"/profiles/{other.id}").status_code == 404  # they are not readable any more either
         for _ in range(10):
-            assert other.id not in {c["id"] for c in dating_pool(person)}
+            assert other.id not in dating_pool(person)
 
 
 def test_hiding_is_idempotent_and_works_from_either_side(pairs):
@@ -208,7 +222,7 @@ def test_hiding_someone_who_reacted_to_you_leaves_their_reaction_dead(pairs):
     react(b, a)
     assert hide(a, b).status_code == 204
     assert react(a, b).status_code == 404
-    assert b.id not in {m["profile"]["id"] for m in a.get("/matches").json()}
+    assert b.id not in {m["profile_id"] for m in a.get("/matches").json()}
 
 
 def test_you_can_hide_someone_you_already_reacted_to(pairs):

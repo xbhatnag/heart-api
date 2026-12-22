@@ -20,11 +20,11 @@ def admirers(person) -> list[dict]:
 
 
 def admirer_ids(person) -> list[str]:
-    return [a["profile"]["id"] for a in admirers(person)]
+    return [a["profile_id"] for a in admirers(person)]
 
 
 def dating_pool_ids(person) -> list[str]:
-    return [c["id"] for c in person.get("/dating-pool").json()]
+    return person.get("/dating-pool").json()
 
 
 def clear(person, people, pairs) -> None:
@@ -35,7 +35,7 @@ def clear(person, people, pairs) -> None:
         if not batch:
             return
         for admirer in batch:
-            other = by_id[admirer["profile"]["id"]]
+            other = by_id[admirer["profile_id"]]
             pairs.use(person, other)
             assert hide(person, other).status_code == 204
     pytest.fail("admirers never ran out")
@@ -50,11 +50,12 @@ def test_someone_who_reacts_to_you_is_an_admirer_with_their_emoji_and_not_in_you
     clear(b, people, pairs)
     assert react(a, b, "😘").status_code == 200
     [admirer] = admirers(b)
-    assert set(admirer) == {"profile", "reaction"}
+    assert set(admirer) == {"profile_id", "reaction"}
     assert admirer["reaction"] == {"emoji": "😘"}
-    assert admirer["profile"]["id"] == a.id
-    assert set(admirer["profile"]) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}  # a card
-    assert b.email not in str(admirer) and a.email not in str(admirer)
+    assert admirer["profile_id"] == a.id
+    profile = b.get(f"/profiles/{a.id}").json()  # who they are is read from their profile
+    assert set(profile) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}  # a card
+    assert b.email not in str(admirer) and a.email not in str(admirer) and a.email not in str(profile)
     assert a.id not in dating_pool_ids(b)  # nobody is in two places
     assert b.id not in admirer_ids(a)  # and you aren't your admirer's admirer
 
@@ -67,7 +68,7 @@ def test_reacting_back_to_an_admirer_is_a_match_and_they_leave_the_admirers(peop
     result = react(b, a)
     assert result.status_code == 200 and result.json()["matched"] is True
     assert admirer_ids(b) == [] and b.id not in admirer_ids(a)
-    assert a.id in {m["profile"]["id"] for m in b.get("/matches").json()}
+    assert a.id in {m["profile_id"] for m in b.get("/matches").json()}
 
 
 def test_hiding_an_admirer_removes_them_for_good(people, pairs):
