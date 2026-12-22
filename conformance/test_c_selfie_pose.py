@@ -92,8 +92,8 @@ def test_everyone_who_can_see_a_profile_sees_its_video_and_the_pose(api, pairs, 
     url = f"/selfie-poses/{owner.id}"
     assert viewer.get(url).status_code == 200  # nothing stands between them, so the viewer may see it
     assert api.http.get(url).status_code == 401  # but it needs a login
-    card = next((c for c in viewer.get("/deck").json() if c["id"] == owner.id), None)
-    if card is not None:  # (the deck holds only a few people, so the owner may not be in it)
+    card = next((c for c in viewer.get("/dating-pool").json() if c["id"] == owner.id), None)
+    if card is not None:  # (the dating pool holds only a few people, so the owner may not be in it)
         assert card["selfie_pose"] == owner.me()["selfie_pose"]
 
 

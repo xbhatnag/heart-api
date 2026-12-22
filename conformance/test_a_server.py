@@ -16,7 +16,7 @@ def test_server_info_is_public_and_matches_the_schema(api, server_schema):
 
 
 def test_a_server_publishes_only_the_published_settings(info):
-    assert set(info) == {"api_version", "server", "profile", "deck", "admirers", "accounts", "age",
+    assert set(info) == {"api_version", "server", "profile", "dating_pool", "admirers", "accounts", "age",
                          "sessions", "rate_limits", "transparency"}
     text = json.dumps(info).lower()
     for operational in ("smtp", "data_dir", "storage", "forwarded", "scrypt"):
@@ -27,9 +27,9 @@ def test_the_server_implements_this_version_of_the_spec(info):
     assert info["api_version"] == SPEC["info"]["version"]
 
 
-def test_the_deck_size_is_set_by_the_server(info):
-    assert 1 <= info["deck"]["size"] <= 50
-    assert set(info["admirers"]) == {"size"} and 1 <= info["admirers"]["size"] <= 50  # its own, not the deck's
+def test_the_dating_pool_size_is_set_by_the_server(info):
+    assert 1 <= info["dating_pool"]["size"] <= 50
+    assert set(info["admirers"]) == {"size"} and 1 <= info["admirers"]["size"] <= 50  # its own, not the dating pool's
 
 
 def test_a_server_defines_the_platforms_for_social_links_and_nothing_else_about_them(info):
@@ -101,6 +101,6 @@ def test_the_abuse_contact_is_an_email_address_or_null(info):
     assert contact is None or ("@" in contact and " " not in contact)
 
 
-@pytest.mark.parametrize("path", ["/deck", "/matches", "/me", "/me/profile"])
+@pytest.mark.parametrize("path", ["/dating-pool", "/matches", "/me", "/me/profile"])
 def test_routes_that_need_a_login_say_so(api, path):
     assert api.http.get(path).status_code in (401, 405)

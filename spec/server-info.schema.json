@@ -13,9 +13,9 @@
       "$ref": "#/$defs/ProfileFeatures",
       "description": "What a profile has to contain. The server enforces it."
     },
-    "deck": {
-      "$ref": "#/$defs/DeckConfig",
-      "description": "The deck."
+    "dating_pool": {
+      "$ref": "#/$defs/DatingPoolConfig",
+      "description": "The dating pool."
     },
     "admirers": {
       "$ref": "#/$defs/AdmirersConfig",
@@ -48,7 +48,7 @@
     "api_version",
     "server",
     "profile",
-    "deck",
+    "dating_pool",
     "admirers",
     "accounts",
     "age",
@@ -91,7 +91,7 @@
           "maximum": 50.0,
           "minimum": 1.0,
           "title": "Size",
-          "description": "How many admirers a batch holds. Its own setting, independent of `deck.size`. The server decides, never the client.",
+          "description": "How many admirers a batch holds. Its own setting, independent of `dating_pool.size`. The server decides, never the client.",
           "default": 10
         }
       },
@@ -209,14 +209,14 @@
       "title": "ChoicePrompt",
       "description": "A question people answer by picking from options the server defines: gender, pronouns, what they are\nlooking for, whatever a community needs. Nothing is built in. Two flags say what a prompt may be *used*\nfor, both off unless declared:\n\n- `show_to`: people may restrict **who is shown their profile** by their answers to it.\n- `filter`: people may restrict **whose profiles they are shown** by it.\n\nBoth work in both directions: if you hide from a group (or filter to one), that group is hidden from you too.\nTo use a prompt this way you must have answered it yourself."
     },
-    "DeckConfig": {
+    "DatingPoolConfig": {
       "properties": {
         "size": {
           "type": "integer",
           "maximum": 50.0,
           "minimum": 1.0,
           "title": "Size",
-          "description": "How many people a deck holds. The server decides, never the client.",
+          "description": "How many people a dating pool holds. The server decides, never the client.",
           "default": 10
         }
       },
@@ -225,7 +225,7 @@
       "required": [
         "size"
       ],
-      "title": "DeckConfig"
+      "title": "DatingPoolConfig"
     },
     "DescriptionFeature": {
       "properties": {
@@ -294,7 +294,7 @@
           "maximum": 20.0,
           "minimum": 0.0,
           "title": "Min",
-          "description": "Photos a profile needs before it's visible to others. Until then the account can't use the deck and isn't shown in anyone's deck.",
+          "description": "Photos a profile needs before it's visible to others. Until then the account can't use the dating pool and isn't shown in anyone's dating pool.",
           "default": 0
         },
         "max": {
@@ -562,7 +562,7 @@
         "enabled": {
           "type": "boolean",
           "title": "Enabled",
-          "description": "Turning it on makes it required of every profile: there is no optional version. Until a profile has its selfie-pose video it isn't complete, so it is hidden from everyone and can't use the deck. (That includes profiles that existed before it was turned on.)",
+          "description": "Turning it on makes it required of every profile: there is no optional version. Until a profile has its selfie-pose video it isn't complete, so it is hidden from everyone and can't use the dating pool. (That includes profiles that existed before it was turned on.)",
           "default": false
         },
         "seconds": {
@@ -699,7 +699,7 @@
         "platforms"
       ],
       "title": "SocialsFeature",
-      "description": "Social links are how matched people reach each other, so every profile needs at least one. They are shown only to people who match: never on a card in a deck."
+      "description": "Social links are how matched people reach each other, so every profile needs at least one. They are shown only to people who match: never on a card in a dating pool."
     },
     "TransparencyConfig": {
       "properties": {

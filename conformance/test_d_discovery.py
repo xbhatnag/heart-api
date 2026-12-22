@@ -1,4 +1,4 @@
-"""The deck, reactions, matches, and hiding. Reactions and hides are permanent, so each test that needs two
+"""The dating pool, reactions, matches, and hiding. Reactions and hides are permanent, so each test that needs two
 people with nothing between them takes a fresh pair."""
 
 import json
@@ -20,72 +20,72 @@ def hide(person, other):
     return person.post("/hide", json={"profile_id": other.id})
 
 
-def deck(person) -> list[dict]:
-    r = person.get("/deck")
+def dating_pool(person) -> list[dict]:
+    r = person.get("/dating-pool")
     assert r.status_code == 200, r.text
     return r.json()
 
 
-# ---- the deck (these use nobody up) -------------------------------------------------------------------------------
+# ---- the dating pool (these use nobody up) -------------------------------------------------------------------------------
 
 
-def test_the_deck_is_other_people_and_never_more_than_the_servers_size(people, info):
+def test_the_dating_pool_is_other_people_and_never_more_than_the_servers_size(people, info):
     for person in people[:3]:
-        cards = deck(person)
-        assert len(cards) <= info["deck"]["size"]
+        cards = dating_pool(person)
+        assert len(cards) <= info["dating_pool"]["size"]
         assert person.id not in {c["id"] for c in cards}
         assert len({c["id"] for c in cards}) == len(cards)
 
 
 def test_a_client_cannot_ask_for_more_cards(people, info):
-    r = people[0].get("/deck", params={"limit": 50, "size": 50, "page_size": 50})
-    assert r.status_code == 200 and len(r.json()) <= info["deck"]["size"]
+    r = people[0].get("/dating-pool", params={"limit": 50, "size": 50, "page_size": 50})
+    assert r.status_code == 200 and len(r.json()) <= info["dating_pool"]["size"]
 
 
 def test_a_card_has_no_account_details(people):
-    cards = deck(people[0])
+    cards = dating_pool(people[0])
     if not cards:
-        pytest.skip("the deck is empty (every pair is used up)")
+        pytest.skip("the dating pool is empty (every pair is used up)")
     for card in cards:
         assert set(card) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}
     assert people[0].email not in str(cards)
 
 
 def test_social_links_are_never_on_a_card_only_with_a_match(people):
-    cards = deck(people[0])
+    cards = dating_pool(people[0])
     if not cards:
-        pytest.skip("the deck is empty")
+        pytest.skip("the dating pool is empty")
     assert all("socials" not in card for card in cards)
 
 
-def test_the_deck_needs_a_login_and_a_complete_profile(api, people):
-    assert api.http.get("/deck").status_code == 401
+def test_the_dating_pool_needs_a_login_and_a_complete_profile(api, people):
+    assert api.http.get("/dating-pool").status_code == 401
 
 
 def ids(person) -> list[str]:
-    return [card["id"] for card in deck(person)]
+    return [card["id"] for card in dating_pool(person)]
 
 
-def test_the_deck_is_the_same_people_in_the_same_order_every_time_you_ask(people):
-    person = max(people, key=lambda p: len(deck(p)))
+def test_the_dating_pool_is_the_same_people_in_the_same_order_every_time_you_ask(people):
+    person = max(people, key=lambda p: len(dating_pool(p)))
     first = ids(person)
     if not first:
-        pytest.skip("every deck is empty (every pair is used up)")
+        pytest.skip("every dating pool is empty (every pair is used up)")
     for _ in range(5):
         assert ids(person) == first  # asking again doesn't bring other people
 
 
-def test_the_deck_is_the_same_in_another_session(api, people):
-    person = max(people, key=lambda p: len(deck(p)))
+def test_the_dating_pool_is_the_same_in_another_session(api, people):
+    person = max(people, key=lambda p: len(dating_pool(p)))
     first = ids(person)
     if not first:
-        pytest.skip("every deck is empty")
+        pytest.skip("every dating pool is empty")
     other = api.http.post("/sessions", json={"email": person.email, "password": person.password}).json()["token"]
-    again = api.http.get("/deck", headers={"Authorization": f"Bearer {other}"})
+    again = api.http.get("/dating-pool", headers={"Authorization": f"Bearer {other}"})
     assert [c["id"] for c in again.json()] == first  # it belongs to the person, not to the session
 
 
-def test_two_people_have_their_own_decks(people):
+def test_two_people_have_their_own_dating_pools(people):
     a, b = people[0], people[1]
     assert ids(a) == ids(a) and ids(b) == ids(b)
     assert a.id not in ids(a) and b.id not in ids(b)
@@ -99,7 +99,7 @@ def test_a_one_sided_reaction_is_private_and_a_mutual_one_is_a_match_with_social
     first = react(a, b)
     assert first.status_code == 200 and first.json() == {"matched": False, "match": None}
     assert a.id not in {m["profile"]["id"] for m in b.get("/matches").json()}  # not a match yet
-    assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"} for c in deck(b))  # no marker of who reacted to whom
+    assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"} for c in dating_pool(b))  # no marker of who reacted to whom
     second = react(b, a)
     assert second.status_code == 200 and second.json()["matched"] is True
     match = second.json()["match"]
@@ -117,11 +117,11 @@ def test_repeating_a_reaction_is_harmless_and_does_not_double_the_match(pairs):
     assert len([m for m in a.get("/matches").json() if m["profile"]["id"] == b.id]) == 1
 
 
-def test_a_person_you_reacted_to_leaves_your_deck_but_you_stay_in_theirs(pairs):
+def test_a_person_you_reacted_to_leaves_your_dating_pool_but_you_stay_in_theirs(pairs):
     a, b = pairs.fresh()
     react(a, b)
-    for _ in range(20):  # the deck is a random sample, so look many times: they must never come back
-        assert b.id not in {c["id"] for c in deck(a)}
+    for _ in range(20):  # the dating pool is a random sample, so look many times: they must never come back
+        assert b.id not in {c["id"] for c in dating_pool(a)}
 
 
 def test_you_cannot_react_to_yourself_or_an_id_that_does_not_exist(people):
@@ -193,7 +193,7 @@ def test_hiding_a_match_ends_it_for_both_and_they_never_meet_again(pairs):
         assert other.id not in {m["profile"]["id"] for m in person.get("/matches").json()}
         assert react(person, other).status_code == 404
         for _ in range(10):
-            assert other.id not in {c["id"] for c in deck(person)}
+            assert other.id not in {c["id"] for c in dating_pool(person)}
 
 
 def test_hiding_is_idempotent_and_works_from_either_side(pairs):
@@ -238,16 +238,16 @@ def test_there_are_no_separate_pass_unmatch_or_block_routes(api, people):
         assert getattr(people[0], method)(path).status_code in (404, 405)
 
 
-# ---- finishing a deck (this decides on people, so it goes last) -----------------------------------------------------------
+# ---- finishing a dating pool (this decides on people, so it goes last) -----------------------------------------------------------
 
 
-def test_a_deck_is_finished_before_the_next_one_comes(people, pairs, info):
-    """React and hide are the only ways out of a deck. Each takes one person out and leaves the rest as they were; nothing
-    new arrives until the last is decided; then the next deck comes, and it doesn't include anyone already decided."""
-    person = max(people, key=lambda p: len(deck(p)))
+def test_a_dating_pool_is_finished_before_the_next_one_comes(people, pairs, info):
+    """React and hide are the only ways out of a dating pool. Each takes one person out and leaves the rest as they were; nothing
+    new arrives until the last is decided; then the next dating pool comes, and it doesn't include anyone already decided."""
+    person = max(people, key=lambda p: len(dating_pool(p)))
     first = ids(person)
     if len(first) < 2:
-        pytest.skip("no deck with two people in it is left (the pairs are used up): give the suite more accounts, or a fresh server")
+        pytest.skip("no dating pool with two people in it is left (the pairs are used up): give the suite more accounts, or a fresh server")
     by_id = {p.id: p for p in people}
     remaining = list(first)
     for n, member in enumerate(first):
@@ -259,8 +259,8 @@ def test_a_deck_is_finished_before_the_next_one_comes(people, pairs, info):
             assert hide(person, other).status_code == 204
         remaining.remove(member)
         if remaining:
-            assert ids(person) == remaining, "deciding on one person must leave everyone else in the deck, in order"
-    new = ids(person)  # the last one is decided: the next deck is drawn now
+            assert ids(person) == remaining, "deciding on one person must leave everyone else in the dating pool, in order"
+    new = ids(person)  # the last one is decided: the next dating pool is drawn now
     assert not set(new) & set(first), "someone already decided on came back"
-    assert len(new) <= info["deck"]["size"]
-    assert ids(person) == new, "and the new deck is kept, like any other"
+    assert len(new) <= info["dating_pool"]["size"]
+    assert ids(person) == new, "and the new dating pool is kept, like any other"

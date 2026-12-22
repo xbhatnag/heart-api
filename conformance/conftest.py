@@ -208,7 +208,7 @@ class Pairs:
         return [q if p.id == x.id else p for p, q in self.unused if x.id in (p.id, q.id)]
 
     def use(self, x: Person, y: Person) -> None:
-        """Mark a pair used when a test decides on someone it didn't take from `fresh` (a person in a deck)."""
+        """Mark a pair used when a test decides on someone it didn't take from `fresh` (a person in a dating pool)."""
         self.unused = [p for p in self.unused if {p[0].id, p[1].id} != {x.id, y.id}]
 
 

@@ -1,5 +1,5 @@
-"""Admirers: the people who have reacted to you and whom you haven't decided on. They work like the deck: a random batch of
-`admirers.size` (its own setting, not the deck's), stable (the same people in the same order) until every one is decided
+"""Admirers: the people who have reacted to you and whom you haven't decided on. They work like the dating pool: a random batch of
+`admirers.size` (its own setting, not the dating pool's), stable (the same people in the same order) until every one is decided
 on. Reactions and hides are permanent, so every test takes fresh pairs."""
 
 import pytest
@@ -23,8 +23,8 @@ def admirer_ids(person) -> list[str]:
     return [a["profile"]["id"] for a in admirers(person)]
 
 
-def deck_ids(person) -> list[str]:
-    return [c["id"] for c in person.get("/deck").json()]
+def dating_pool_ids(person) -> list[str]:
+    return [c["id"] for c in person.get("/dating-pool").json()]
 
 
 def clear(person, people, pairs) -> None:
@@ -45,7 +45,7 @@ def test_admirers_need_a_login(api):
     assert api.http.get("/admirers").status_code == 401
 
 
-def test_someone_who_reacts_to_you_is_an_admirer_with_their_emoji_and_not_in_your_deck(people, pairs):
+def test_someone_who_reacts_to_you_is_an_admirer_with_their_emoji_and_not_in_your_dating_pool(people, pairs):
     a, b = pairs.fresh()
     clear(b, people, pairs)
     assert react(a, b, "😘").status_code == 200
@@ -55,7 +55,7 @@ def test_someone_who_reacts_to_you_is_an_admirer_with_their_emoji_and_not_in_you
     assert admirer["profile"]["id"] == a.id
     assert set(admirer["profile"]) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}  # a card
     assert b.email not in str(admirer) and a.email not in str(admirer)
-    assert a.id not in deck_ids(b)  # nobody is in two places
+    assert a.id not in dating_pool_ids(b)  # nobody is in two places
     assert b.id not in admirer_ids(a)  # and you aren't your admirer's admirer
 
 
@@ -76,7 +76,7 @@ def test_hiding_an_admirer_removes_them_for_good(people, pairs):
     react(a, b)
     assert hide(b, a).status_code == 204
     assert admirers(b) == []
-    assert a.id not in deck_ids(b)
+    assert a.id not in dating_pool_ids(b)
 
 
 def test_an_admirer_who_hides_you_drops_out(people, pairs):
@@ -89,7 +89,7 @@ def test_an_admirer_who_hides_you_drops_out(people, pairs):
 
 
 def test_a_batch_is_the_admirers_size_stable_and_the_next_comes_only_when_it_is_all_decided(people, pairs, info):
-    size = info["admirers"]["size"]  # not the deck's size
+    size = info["admirers"]["size"]  # not the dating pool's size
     b = max(people, key=lambda p: len(pairs.partners(p)))
     others = pairs.partners(b)
     if len(others) < size + 1:

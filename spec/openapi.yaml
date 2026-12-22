@@ -451,7 +451,7 @@ paths:
         - `photos_missing`: how many more photos the server needs (stage 3).
         - `selfie_pose_missing`: the server uses selfie-pose videos and you haven't made yours (stage 3).
         - `complete`: you have a profile, a confirmed email, and everything the server requires. **Until you are complete you
-          are hidden from everyone and can't use the deck, react or hide.**
+          are hidden from everyone and can't use the dating pool, react or hide.**
 
         `complete` is worked out from the current state each time, so it can become false again: deleting a photo below the
         minimum does it, and so does a server raising its photo minimum or turning on selfie-pose videos.
@@ -761,20 +761,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /deck:
+  /dating-pool:
     get:
       tags:
       - discovery
       summary: People you haven't decided on
       description: >-
-        Your deck: up to `deck.size` people (set by the server; there is no way to ask for more or fewer), drawn at random.
-        It is stable: every request returns the same people in the same order, on any device, until you have decided on every
-        one of them by reacting (`POST /react`) or hiding (`POST /hide`). Only then does the next request draw the next deck:
-        there is no way to ask for it early. People who drop out on their own (they hid you, were suspended or deleted, or
+        Your dating pool: up to `dating_pool.size` people (set by the server; there is no way to ask for more or fewer), drawn
+        at random. It is stable: every request returns the same people in the same order, on any device, until you have decided
+        on every one of them by reacting (`POST /react`) or hiding (`POST /hide`). Only then does the next request draw the next
+        dating pool: there is no way to ask for it early. People who drop out on their own (they hid you, were suspended or deleted, or
         a choice rule now keeps you apart) free their place and count as decided. An empty list means nobody is available.
         Hidden pairs, people you already reacted to, people who have reacted to you (they are your admirers: see `GET /admirers`),
-        and people the choice rules keep apart are never in a deck.
-      operationId: get_deck_deck_get
+        and people the choice rules keep apart are never in a dating pool.
+      operationId: get_dating_pool_dating_pool_get
       responses:
         '200':
           description: Successful Response
@@ -784,7 +784,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/PublicProfile'
                 type: array
-                title: Response Get Deck Deck Get
+                title: Response Get Dating Pool Dating Pool Get
         '403':
           description: Your profile isn't complete yet (`profile_incomplete`, with what's missing).
       security:
@@ -795,13 +795,13 @@ paths:
       - discovery
       summary: People who have reacted to you and whom you haven't decided on
       description: >-
-        Your admirers, with the emoji each sent you. It works like the deck: a batch of up to `admirers.size` people (its
-        own setting, not `deck.size`), drawn at random from everyone who has reacted to you and whom you haven't decided on.
+        Your admirers, with the emoji each sent you. It works like the dating pool: a batch of up to `admirers.size` people (its
+        own setting, not `dating_pool.size`), drawn at random from everyone who has reacted to you and whom you haven't decided on.
         It is stable: every request returns the same people in the same order, on any device, until you have decided on every
         one of them by reacting back (`POST /react`, which is a match) or hiding (`POST /hide`). Only then does the next request
         draw a new random batch, so other admirers wait until the batch is cleared. People who drop out on their own (they
         hid you, were suspended or deleted, or a choice rule now keeps you apart) free their place and count as decided. An
-        empty list means nobody is waiting. Someone who has reacted to you is shown here and not in your deck.
+        empty list means nobody is waiting. Someone who has reacted to you is shown here and not in your dating pool.
       operationId: get_admirers_admirers_get
       responses:
         '200':
@@ -1059,7 +1059,7 @@ paths:
         - **The note is also emailed to them**, from the server's abuse contact, which is also the reply address, so they can
           contest it. `notified` in the answer says whether the email was sent. A server with no abuse contact says to contact
           whoever runs it.
-        - **They are hidden from everyone** while suspended: out of every deck, and their matches don't show.
+        - **They are hidden from everyone** while suspended: out of every dating pool, and their matches don't show.
         - **Nothing is deleted**, so lifting the suspension (`DELETE /admin/accounts/{account_id}/suspension`) restores
           everything.
 
@@ -1396,7 +1396,7 @@ components:
           minimum: 1.0
           title: Size
           description: >-
-            How many admirers a batch holds. Its own setting, independent of `deck.size`. The server decides, never the client.
+            How many admirers a batch holds. Its own setting, independent of `dating_pool.size`. The server decides, never the client.
           default: 10
       additionalProperties: false
       type: object
@@ -1674,20 +1674,20 @@ components:
       - email
       - code
       title: ConfirmRequest
-    DeckConfig:
+    DatingPoolConfig:
       properties:
         size:
           type: integer
           maximum: 50.0
           minimum: 1.0
           title: Size
-          description: How many people a deck holds. The server decides, never the client.
+          description: How many people a dating pool holds. The server decides, never the client.
           default: 10
       additionalProperties: false
       type: object
       required:
       - size
-      title: DeckConfig
+      title: DatingPoolConfig
     DeleteAccount:
       properties:
         password:
@@ -1763,7 +1763,7 @@ components:
         profile_id:
           type: string
           title: Profile Id
-          description: "The person to hide: the `id` of a profile, from the deck, your admirers or your matches."
+          description: "The person to hide: the `id` of a profile, from the dating pool, your admirers or your matches."
       additionalProperties: false
       type: object
       required:
@@ -2002,7 +2002,7 @@ components:
           description: >-
             True once the profile exists and has what the server requires: its photos and, where required, the selfie-pose
             video (your email is confirmed by then, or you couldn't log in). Until then you're hidden from others and can't
-            use the deck.
+            use the dating pool.
       additionalProperties: false
       type: object
       required:
@@ -2098,8 +2098,8 @@ components:
           minimum: 0.0
           title: Min
           description: >-
-            Photos a profile needs before it's visible to others. Until then the account can't use the deck and isn't shown
-            in anyone's deck.
+            Photos a profile needs before it's visible to others. Until then the account can't use the dating pool and isn't shown
+            in anyone's dating pool.
           default: 0
         max:
           type: integer
@@ -2507,7 +2507,7 @@ components:
         profile_id:
           type: string
           title: Profile Id
-          description: "The person to react to: the `id` of a profile in your deck or your admirers."
+          description: "The person to react to: the `id` of a profile in your dating pool or your admirers."
         reaction:
           $ref: '#/components/schemas/Reaction'
           description: The emoji to react with. Every reaction has one, and there is no default.
@@ -2628,7 +2628,7 @@ components:
           title: Enabled
           description: >-
             Turning it on makes it required of every profile: there is no optional version. Until a profile has its selfie-pose
-            video it isn't complete, so it is hidden from everyone and can't use the deck. (That includes profiles that existed
+            video it isn't complete, so it is hidden from everyone and can't use the dating pool. (That includes profiles that existed
             before it was turned on.)
           default: false
         seconds:
@@ -2678,9 +2678,9 @@ components:
         profile:
           $ref: '#/components/schemas/ProfileFeatures'
           description: What a profile has to contain. The server enforces it.
-        deck:
-          $ref: '#/components/schemas/DeckConfig'
-          description: The deck.
+        dating_pool:
+          $ref: '#/components/schemas/DatingPoolConfig'
+          description: The dating pool.
         admirers:
           $ref: '#/components/schemas/AdmirersConfig'
           description: "Admirers: people who have reacted to you."
@@ -2705,7 +2705,7 @@ components:
       - api_version
       - server
       - profile
-      - deck
+      - dating_pool
       - admirers
       - accounts
       - age
@@ -2857,7 +2857,7 @@ components:
       title: SocialsFeature
       description: >-
         Social links are how matched people reach each other, so every profile needs at least one. They are shown only to
-        people who match: never on a card in a deck.
+        people who match: never on a card in a dating pool.
     Suspend:
       properties:
         note:
