@@ -13,6 +13,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from spec_watch import SPEC, SpecWatch
+
 SECRET = b"GPS 51.5072N 0.1276W Canon EOS"
 SCHEMA = Path(__file__).resolve().parents[1] / "spec" / "server-info.schema.json"
 
@@ -96,7 +98,8 @@ class Person:
 
 class Api:
     def __init__(self, base_url: str):
-        self.http = httpx.Client(base_url=base_url, timeout=30)
+        self.watch = SpecWatch()  # every response is checked against spec/openapi.yaml; test_zz_the_spec reports what's wrong
+        self.http = httpx.Client(base_url=base_url, timeout=30, event_hooks={"response": [self.watch.hook]})
         self.info = self.http.get("/server").json()
         self.selfie_observed: dict = {}  # what the server said while the first account made its selfie-pose video
 

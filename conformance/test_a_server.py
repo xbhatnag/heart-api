@@ -1,12 +1,11 @@
 """GET /server and the legal documents: what a server declares."""
 
 import json
-from pathlib import Path
 
 import jsonschema
 import pytest
 
-SPEC = json.loads((Path(__file__).resolve().parents[1] / "spec" / "openapi.json").read_text())
+from conftest import SPEC
 
 
 def test_server_info_is_public_and_matches_the_schema(api, server_schema):

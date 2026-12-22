@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install markdown-it-py
+      - run: pip install markdown-it-py pyyaml
       - name: Assemble the site (README as the main page, the reference, the spec files)
         run: python3 site/build.py _site
       - uses: actions/configure-pages@v5

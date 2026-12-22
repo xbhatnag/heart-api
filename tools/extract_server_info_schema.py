@@ -4,11 +4,16 @@ That document is also the schema of a server's *published settings*: the part of
 belongs to the API (photo counts, questions, legal documents, rate limits...). A server's operational settings
 (storage, SMTP, proxy) are its own business and are not here.
 
-    python tools/extract_server_info_schema.py spec/openapi.json spec/server-info.schema.json
+    python tools/extract_server_info_schema.py spec/openapi.yaml spec/server-info.schema.json
+
+It is derived from spec/openapi.yaml (the source of truth), so run it after changing the `ServerInfo` schema there.
+Needs PyYAML.
 """
 
 import json
 import sys
+
+import yaml
 
 
 def reachable(schemas: dict, root: str) -> set[str]:
@@ -43,7 +48,7 @@ def rewrite(node):
 
 
 def main(source: str, target: str) -> None:
-    schemas = json.load(open(source))["components"]["schemas"]
+    schemas = yaml.safe_load(open(source))["components"]["schemas"]
     names = reachable(schemas, "ServerInfo")
     root = rewrite(schemas["ServerInfo"])
     root["$schema"] = "https://json-schema.org/draft/2020-12/schema"

@@ -2,7 +2,7 @@
 
     python3 site/build.py _site
 
-The main page is README.md, rendered with markdown-it-py (`pip install markdown-it-py`) and wrapped in site/template.html. It
+The main page is README.md, rendered with markdown-it-py (`pip install markdown-it-py pyyaml`) and wrapped in site/template.html. It
 follows CommonMark, as GitHub does, so a list straight after a line of text is still a list, and raw HTML in the README, such
 as an <img>, is passed through as written. (GitHub's own Markdown service is not used: it rewrites image addresses to signed
 ones that expire.) The API reference (site/reference/) is a Redoc page, and the spec files are copied in
@@ -15,6 +15,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import yaml
 from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,8 +30,9 @@ def main() -> None:
     shutil.rmtree(out, ignore_errors=True)
     (out / "spec").mkdir(parents=True)
     shutil.copytree(ROOT / "site" / "reference", out / "reference")
-    for name in ("openapi.json", "server-info.schema.json"):
-        json.loads((ROOT / "spec" / name).read_text())  # a spec that isn't valid JSON must not be published
+    yaml.safe_load((ROOT / "spec" / "openapi.yaml").read_text())  # a spec that isn't valid YAML must not be published
+    json.loads((ROOT / "spec" / "server-info.schema.json").read_text())
+    for name in ("openapi.yaml", "server-info.schema.json"):
         shutil.copy(ROOT / "spec" / name, out / "spec" / name)
 
     readme = (ROOT / "README.md").read_text()
