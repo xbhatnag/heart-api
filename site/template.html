@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{title}}</title>
+  <style>
+    :root { --bg: #fff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --accent: #c2335a; --bar: #1b1b1f; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #3d444d; --accent: #ff8fb0; }
+    }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    nav { background: var(--bar); font-size: 14px; padding: 0.6rem 1.25rem; }
+    nav a { color: #ff8fb0; margin-right: 1.1rem; }
+    main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+    a { color: var(--accent); }
+    h1, h2 { border-bottom: 1px solid var(--line); padding-bottom: 0.3em; }
+    img { max-width: 100%; height: auto; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+    pre { overflow-x: auto; padding: 1rem; border: 1px solid var(--line); border-radius: 6px; }
+    code { background: color-mix(in srgb, var(--fg) 10%, transparent); padding: 0.1em 0.3em; border-radius: 4px; }
+    pre code { background: none; padding: 0; }
+    table { border-collapse: collapse; } th, td { border: 1px solid var(--line); padding: 0.35rem 0.7rem; }
+    blockquote { margin-left: 0; padding-left: 1rem; border-left: 4px solid var(--line); color: var(--muted); }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="./">Home</a>
+    <a href="reference/">API reference</a>
+    <a href="spec/openapi.json">openapi.json</a>
+    <a href="spec/server-info.schema.json">server-info.schema.json</a>
+    <a href="https://github.com/xbhatnag/heart-api">Source</a>
+  </nav>
+  <main>
+{{content}}
+  </main>
+</body>
+</html>
