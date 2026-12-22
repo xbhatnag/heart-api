@@ -1,0 +1,50 @@
+# Publishes the API reference to GitHub Pages: https://xbhatnag.github.io/heart-api/
+#
+# The site is site/index.html (a Redoc page) plus the spec files, copied into place on each run, so the spec stays in one
+# place (spec/) and the published copy can't go stale. One-time setup: Settings -> Pages -> Source: "GitHub Actions".
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: [spec/**, site/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the spec files are valid JSON
+        run: |
+          python3 -m json.tool spec/openapi.json > /dev/null
+          python3 -m json.tool spec/server-info.schema.json > /dev/null
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/spec
+          cp site/index.html _site/
+          cp spec/openapi.json spec/server-info.schema.json _site/spec/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
