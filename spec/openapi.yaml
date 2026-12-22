@@ -35,38 +35,92 @@ paths:
   /legal/{document}:
     get:
       tags:
-      - server
-      summary: A legal document (Markdown)
+      - legal
+      summary: The terms or the policy that is in effect now
       description: |
-        The full text of one of the server's legal documents, as Markdown, with its current `version` and `updated_at`.
-        `document` is `terms`, `rules` or `privacy`. A server defines whichever of them it wants: `legal` in `GET /config` says
-        which, and gives each one's current version without the text.
+        The legal document of this kind that is **in effect now**, as Markdown. `document` is `terms` (the terms of service)
+        or `policy` (the privacy policy). A server publishes whichever of them it wants. **It needs no login**, so people can
+        read them before they sign up.
 
-        **It needs no login**, so people can read the documents before they sign up. Signing up means accepting every
-        document the server defines, by sending its current `version` back (`accepted` in `POST /accounts`), and a server that
-        later changes a document asks everyone to accept the new version (`POST /me/acceptances`).
+        A document has an `effective_date`, the day it comes into effect, and a server can publish one before that day, so
+        that people get notice. If a newer document is already published, `succeeded_by` is its effective date: fetch it with
+        `GET /legal/{document}/{effective_date}` to read what will change. When that day comes, this route answers with the
+        new document.
 
-        A document the server doesn't define is a 404.
-      operationId: legal_document_legal__document__get
+        Signing up means agreeing to the terms, the policy and the server's rules as they stand (`agreed` in
+        `POST /accounts`). **When a document changes, nobody has to agree again.** People are given notice instead, and a
+        client is expected to show them what changed. Someone who does not want to continue under the new document can delete
+        their account (`POST /me/deletion`).
+
+        If the server has no document of this kind in effect, this is a 404.
+      operationId: current_legal_document
       parameters:
       - name: document
         in: path
         required: true
-        description: Which document, by name. `GET /config` (`legal`) says which of `terms`, `rules` and `privacy` this server has.
+        description: Which document, `terms` or `policy`.
         schema:
           type: string
+          enum:
+          - terms
+          - policy
           title: Document
       responses:
         '200':
-          description: Successful Response
+          description: The document in effect now.
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-                title: Response Legal Document Legal  Document  Get
+                $ref: '#/components/schemas/LegalDocument'
         '404':
-          description: The server doesn't define this document.
+          description: The server has no such document in effect.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /legal/{document}/{effective_date}:
+    get:
+      tags:
+      - legal
+      summary: A terms or policy document by the date it takes effect
+      description: |
+        The document of this kind that takes effect on `effective_date`, as Markdown, whether that day has come (`effective`
+        is true) or is still ahead (false). This is how a client reads a document that has been announced but is not yet in
+        effect, and how it reads an older one that has been replaced. **It needs no login.**
+
+        The dates a document has had are not listed: a client learns the next one from `succeeded_by`, and the one in effect
+        now from `GET /legal/{document}`. A date on which no document takes effect is a 404.
+      operationId: legal_document_by_date
+      parameters:
+      - name: document
+        in: path
+        required: true
+        description: Which document, `terms` or `policy`.
+        schema:
+          type: string
+          enum:
+          - terms
+          - policy
+          title: Document
+      - name: effective_date
+        in: path
+        required: true
+        description: The day the document takes effect, as `YYYY-MM-DD`.
+        schema:
+          type: string
+          format: date
+          title: Effective Date
+      responses:
+        '200':
+          description: The document that takes effect on that date.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocument'
+        '404':
+          description: No document of this kind takes effect on that date.
         '422':
           description: Validation Error
           content:
@@ -88,9 +142,9 @@ paths:
         - **Rate limit** (`signup`, by network address): 429.
         - **Email domain.** If the server restricts them (`accounts.email.allowed_domains` in `GET /config`), the address must
           be at one of them: 422.
-        - **Legal documents.** Every document the server defines must be accepted by sending its current `version` in
-          `accepted`. A missing one is a 422. One that has changed since the person read it is a 409 `legal_changed`, with the
-          names in `changed`: they should read it again.
+        - **Agreement.** If the server has terms or a policy in effect (`GET /legal/terms`, `GET /legal/policy`) or has rules
+          (`server.rules` in `GET /config`), `agreed` must be true: the person agrees to all of them as they stand now. It is
+          one yes, not one per document. Without it, 422. When a document later changes, nobody is asked again.
         - **Minimum age.** If the server sets one (`age.minimum`), `birth_date` is required. The age is worked out and compared,
           and the date is thrown away: it is never stored or logged. Younger than the minimum is a 403 `too_young`, with
           `minimum_age`.
@@ -115,9 +169,9 @@ paths:
         '403':
           description: Younger than the server's minimum age (`too_young`).
         '409':
-          description: That address already has an account, or a legal document has changed since it was read.
+          description: That address already has a confirmed account (`email_in_use`).
         '422':
-          description: A required field or acceptance is missing, or the address isn't allowed.
+          description: A required field is missing, the person has not agreed (`agreed`), or the address isn't allowed.
         '429':
           description: Too many signups from this address.
   /accounts/confirm:
@@ -240,7 +294,7 @@ paths:
       summary: Log out everywhere
       description: >-
         Ends every session of this account, on every device, including the one making the request. Use it when a device is lost,
-        or after leaving a session open somewhere else. It works for an account that has documents waiting to be accepted.
+        or after leaving a session open somewhere else.
       operationId: logout_everywhere_sessions_delete
       responses:
         '204':
@@ -254,7 +308,7 @@ paths:
       summary: Log out
       description: >-
         Ends the session this request was made with, so its token stops working. The account's other sessions are not affected
-        (see `DELETE /sessions` for all of them). It works for an account that has documents waiting to be accepted.
+        (see `DELETE /sessions` for all of them).
       operationId: logout_sessions_current_delete
       responses:
         '204':
@@ -357,8 +411,8 @@ paths:
         Deletes your account and everything about it: your profile, photos, selfie-pose video, reactions, matches, sessions and
         email address, which becomes free to sign up with again. **It can't be undone**, and it is the only way to get a
         different name, since a name can never be changed. You must give your password (a wrong one is a 403 `wrong_password`,
-        limited like login attempts). It works even when there are legal documents waiting to be accepted. Anyone you were
-        matched with simply no longer sees the match.
+        limited like login attempts). It is also the way out for someone who does not want to continue under a changed
+        terms of service or policy (`GET /legal/{document}`). Anyone you were matched with simply no longer sees the match.
       operationId: delete_me_me_deletion_post
       requestBody:
         content:
@@ -379,46 +433,6 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /me/acceptances:
-    post:
-      tags:
-      - accounts
-      summary: Accept the current version of the legal documents
-      description: |
-        Accepts the current version of one or more legal documents, by sending each one's `version`.
-
-        When a server changes a document (a new `version` in `GET /config`), every account has to accept it again before using
-        the API. Until then every route answers 403 `legal_acceptance_required`, with the names of the documents in
-        `accept_required`, except the ones that must keep working: `GET /me`, this route, `DELETE /sessions`,
-        `DELETE /sessions/current` and `POST /me/deletion`. `GET /me` lists what is waiting (`legal.accept_required`).
-
-        A version that is no longer current is a 409 `legal_changed`, with the names in `changed` (the document changed again
-        while it was being read). A document this server doesn't define is a 422. Returns your account as `GET /me` does, which
-        should now have nothing in `legal.accept_required`.
-      operationId: accept_me_acceptances_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Acceptances'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Me'
-        '409':
-          description: A version is no longer current (`legal_changed`).
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
   /me:
     get:
       tags:
@@ -426,8 +440,7 @@ paths:
       summary: Your account and where you are in the stages
       description: |
         Everything about your own account, and where you are in joining. It is the first thing to call after logging in, and
-        it works at any point: even when legal documents are waiting to be accepted, or the profile isn't finished, which is
-        what it is for.
+        it works at any point, even when the profile isn't finished, which is what it is for.
 
         It shows your profile as you set it, plus things that are private to you and never appear on a profile you show
         others: your email address and your audience rules (`shown_to`, whom you are shown to, and `filters`, whom you see).
@@ -437,8 +450,6 @@ paths:
         - `profile_created`: stage 2 is done (`PUT /me/profile` has been called).
         - `photos_missing`: how many more photos the server needs (stage 3).
         - `selfie_pose_missing`: the server uses selfie-pose videos and you haven't made yours (stage 3).
-        - `legal.accept_required`: legal documents whose current version you haven't accepted. Until you accept them, only a few
-          routes work (see `POST /me/acceptances`).
         - `complete`: you have a profile, a confirmed email, and everything the server requires. **Until you are complete you
           are hidden from everyone and can't use the deck, react or hide.**
 
@@ -1206,25 +1217,6 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
-    Acceptances:
-      properties:
-        accepted:
-          additionalProperties:
-            type: string
-          propertyNames:
-            enum:
-            - terms
-            - rules
-            - privacy
-          type: object
-          title: Accepted
-          description: "The version of each document you accept, keyed by document: terms, rules or privacy. Each must be the version that is current now."
-      additionalProperties: false
-      type: object
-      required:
-      - accepted
-      title: Acceptances
-      description: Accept the current version of each document in `legal.accept_required` on GET /me.
     Account:
       properties:
         id:
@@ -1274,19 +1266,14 @@ components:
           description: >-
             Required when the server sets a minimum age (`age.minimum` in GET /config). The server checks it against the minimum
             and then discards it: it is never stored or logged.
-        accepted:
-          additionalProperties:
-            type: string
-          propertyNames:
-            enum:
-            - terms
-            - rules
-            - privacy
-          type: object
-          title: Accepted
+        agreed:
+          type: boolean
+          title: Agreed
           description: >-
-            The version of each legal document the person accepted, for every document the server defines (`legal` in GET
-            /config). A missing one is a 422; a version that is no longer current is a 409.
+            True when the person agrees to the server's terms, policy and rules as they stand now (`GET /legal/terms`,
+            `GET /legal/policy`, `server.rules` in `GET /config`). One yes covers all of them. It must be true if the server has
+            any of them, and is ignored if it has none. It is not asked again when they change.
+          default: false
       additionalProperties: false
       type: object
       required:
@@ -1782,66 +1769,49 @@ components:
       required:
       - profile_id
       title: HideRequest
-    LegalPublic:
+    LegalDocument:
       properties:
-        terms:
-          anyOf:
-          - $ref: '#/components/schemas/LegalVersion'
-          - type: 'null'
-          description: "The Terms of Service: its current version, or null if this server has none."
-        rules:
-          anyOf:
-          - $ref: '#/components/schemas/LegalVersion'
-          - type: 'null'
-          description: "The Server Rules: their current version, or null if this server has none."
-        privacy:
-          anyOf:
-          - $ref: '#/components/schemas/LegalVersion'
-          - type: 'null'
-          description: "The Privacy Policy: its current version, or null if this server has none."
-      additionalProperties: false
-      type: object
-      required:
-      - terms
-      - rules
-      - privacy
-      title: LegalPublic
-    LegalStanding:
-      properties:
-        accept_required:
-          items:
-            type: string
-            enum:
-            - terms
-            - rules
-            - privacy
-          type: array
-          title: Accept Required
-          description: >-
-            Documents whose current version you haven't accepted. Until you accept them, every route except GET /me, POST
-            /me/acceptances, DELETE /sessions, DELETE /sessions/current and POST /me/deletion answers 403 (`legal_acceptance_required`).
-      additionalProperties: false
-      type: object
-      required:
-      - accept_required
-      title: LegalStanding
-    LegalVersion:
-      properties:
-        version:
+        document:
           type: string
-          title: Version
-          description: The document's current version. Send it back to accept it; a new version has to be accepted again.
-        updated_at:
+          enum:
+          - terms
+          - policy
+          title: Document
+          description: Which document this is, `terms` (the terms of service) or `policy` (the privacy policy).
+        effective_date:
           type: string
           format: date
-          title: Updated At
-          description: The date this version was published.
+          title: Effective Date
+          description: The day this document comes into effect, or came into effect. It names this document, in `GET /legal/{document}/{effective_date}`.
+        effective:
+          type: boolean
+          title: Effective
+          description: Whether this document is in effect today. False for one that has been announced but whose day has not come.
+        content:
+          type: string
+          title: Content
+          description: The document's text, as Markdown.
+        succeeded_by:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Succeeded By
+          description: >-
+            The effective date of the next document, if a newer one has been published (it may still be ahead). Null if this is
+            the newest. Read the next one with `GET /legal/{document}/{effective_date}`.
       additionalProperties: false
       type: object
       required:
-      - version
-      - updated_at
-      title: LegalVersion
+      - document
+      - effective_date
+      - effective
+      - content
+      - succeeded_by
+      title: LegalDocument
+      description: >-
+        A terms of service or privacy policy, as it reads from one day on. A server may publish a new one ahead of the day, so
+        that people have notice. Nobody has to agree to it again: a client shows people what changed.
     LoginRequest:
       properties:
         email:
@@ -2026,9 +1996,6 @@ components:
           description: >-
             Stage 3: the server requires a selfie-pose video and you haven't made it. Always false when the server doesn't
             require one.
-        legal:
-          $ref: '#/components/schemas/LegalStanding'
-          description: Whether you are up to date on the server's legal documents.
         complete:
           type: boolean
           title: Complete
@@ -2053,7 +2020,6 @@ components:
       - photos_missing
       - selfie_pose
       - selfie_pose_missing
-      - legal
       - complete
       title: Me
     PasswordChange:
@@ -2724,9 +2690,6 @@ components:
         age:
           $ref: '#/components/schemas/AgeConfig'
           description: The minimum age, if the server has one.
-        legal:
-          $ref: '#/components/schemas/LegalPublic'
-          description: The legal documents the server defines, by their current version. The text is at `GET /legal/{document}`.
         sessions:
           $ref: '#/components/schemas/SessionsConfig'
           description: How long a login lasts.
@@ -2746,7 +2709,6 @@ components:
       - admirers
       - accounts
       - age
-      - legal
       - sessions
       - rate_limits
       - transparency
@@ -2767,6 +2729,15 @@ components:
           title: Description
           description: A few words about the community. May be empty.
           default: ''
+        rules:
+          type: string
+          maxLength: 10000
+          title: Rules
+          description: >-
+            The community's rules, as Markdown, for people to read before they join. May be empty. Signing up means agreeing to
+            them, together with the terms and the policy (`agreed` in `POST /accounts`). Unlike those (`GET /legal/terms`,
+            `GET /legal/policy`), the rules have no effective date: they are whatever this says now.
+          default: ''
         abuse_contact:
           anyOf:
           - type: string
@@ -2782,6 +2753,7 @@ components:
       required:
       - name
       - description
+      - rules
       - abuse_contact
       title: ServerSection
     Session:

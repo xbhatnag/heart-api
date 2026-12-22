@@ -1,6 +1,7 @@
 """GET /config and the legal documents: what a server declares."""
 
 import json
+from datetime import date, timedelta
 
 import jsonschema
 import pytest
@@ -15,7 +16,7 @@ def test_server_info_is_public_and_matches_the_schema(api, server_schema):
 
 
 def test_a_server_publishes_only_the_published_settings(info):
-    assert set(info) == {"api_version", "server", "profile", "deck", "admirers", "accounts", "age", "legal",
+    assert set(info) == {"api_version", "server", "profile", "deck", "admirers", "accounts", "age",
                          "sessions", "rate_limits", "transparency"}
     text = json.dumps(info).lower()
     for operational in ("smtp", "data_dir", "storage", "forwarded", "scrypt"):
@@ -37,20 +38,52 @@ def test_a_server_defines_the_platforms_for_social_links_and_nothing_else_about_
     assert 1 <= len(socials["platforms"]) <= 30 and len(set(socials["platforms"])) == len(socials["platforms"])
 
 
-def test_each_defined_legal_document_is_served_as_markdown_at_its_published_version(api, info):
-    for name, published in info["legal"].items():
-        r = api.http.get(f"/legal/{name}")  # no login
-        if published is None:
-            assert r.status_code == 404
-            continue
-        assert r.status_code == 200
-        body = r.json()
-        assert body["document"] == name and body["version"] == published["version"]
-        assert body["updated_at"] == published["updated_at"] and isinstance(body["text"], str) and body["text"]
+def in_effect(api, name):
+    """The terms or policy in effect now, or None where the server has none."""
+    r = api.http.get(f"/legal/{name}")  # no login
+    if r.status_code == 404:
+        return None
+    assert r.status_code == 200
+    return r.json()
 
 
-def test_an_unknown_document_is_a_404(api):
-    assert api.http.get("/legal/cookies").status_code == 404
+@pytest.mark.parametrize("name", ["terms", "policy"])
+def test_the_document_in_effect_is_markdown_with_an_effective_date(api, name):
+    doc = in_effect(api, name)
+    if doc is None:
+        pytest.skip(f"this server has no {name} in effect")
+    assert doc["document"] == name and doc["effective"] is True
+    assert isinstance(doc["content"], str) and doc["content"]
+    assert date.fromisoformat(doc["effective_date"]) <= date.today() + timedelta(days=1)  # (a clock a day off is not a failure)
+    assert set(doc) == {"document", "effective_date", "effective", "content", "succeeded_by"}
+
+
+@pytest.mark.parametrize("name", ["terms", "policy"])
+def test_a_document_is_found_by_its_effective_date_and_names_its_successor(api, name):
+    doc = in_effect(api, name)
+    if doc is None:
+        pytest.skip(f"this server has no {name} in effect")
+    same = api.http.get(f"/legal/{name}/{doc['effective_date']}")
+    assert same.status_code == 200 and same.json() == doc
+    if doc["succeeded_by"] is not None:
+        assert doc["succeeded_by"] > doc["effective_date"]
+        newer = api.http.get(f"/legal/{name}/{doc['succeeded_by']}")  # announced ahead, or already in effect
+        assert newer.status_code == 200
+        assert newer.json()["effective_date"] == doc["succeeded_by"] and newer.json()["document"] == name
+
+
+def test_a_date_with_no_document_is_a_404_and_a_bad_date_is_a_422(api):
+    assert api.http.get("/legal/terms/1900-01-01").status_code == 404
+    assert api.http.get("/legal/terms/not-a-date").status_code == 422
+
+
+def test_only_terms_and_policy_are_legal_documents(api):
+    for name in ("cookies", "rules", "privacy"):
+        assert api.http.get(f"/legal/{name}").status_code in (404, 422), name
+
+
+def test_the_rules_are_text_in_the_server_section(info):
+    assert isinstance(info["server"]["rules"], str) and len(info["server"]["rules"]) <= 10000  # empty: none
 
 
 def test_the_minimum_age_is_null_or_between_13_and_99(info):

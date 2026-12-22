@@ -29,10 +29,6 @@
       "$ref": "#/$defs/AgeConfig",
       "description": "The minimum age, if the server has one."
     },
-    "legal": {
-      "$ref": "#/$defs/LegalPublic",
-      "description": "The legal documents the server defines, by their current version. The text is at `GET /legal/{document}`."
-    },
     "sessions": {
       "$ref": "#/$defs/SessionsConfig",
       "description": "How long a login lasts."
@@ -56,7 +52,6 @@
     "admirers",
     "accounts",
     "age",
-    "legal",
     "sessions",
     "rate_limits",
     "transparency"
@@ -285,73 +280,6 @@
         "allowed_domains"
       ],
       "title": "EmailRules"
-    },
-    "LegalPublic": {
-      "properties": {
-        "terms": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LegalVersion"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The Terms of Service: its current version, or null if this server has none."
-        },
-        "rules": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LegalVersion"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The Server Rules: their current version, or null if this server has none."
-        },
-        "privacy": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LegalVersion"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The Privacy Policy: its current version, or null if this server has none."
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "terms",
-        "rules",
-        "privacy"
-      ],
-      "title": "LegalPublic"
-    },
-    "LegalVersion": {
-      "properties": {
-        "version": {
-          "type": "string",
-          "title": "Version",
-          "description": "The document's current version. Send it back to accept it; a new version has to be accepted again."
-        },
-        "updated_at": {
-          "type": "string",
-          "format": "date",
-          "title": "Updated At",
-          "description": "The date this version was published."
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "version",
-        "updated_at"
-      ],
-      "title": "LegalVersion"
     },
     "PhotosFeature": {
       "properties": {
@@ -690,6 +618,13 @@
           "description": "A few words about the community. May be empty.",
           "default": ""
         },
+        "rules": {
+          "type": "string",
+          "maxLength": 10000,
+          "title": "Rules",
+          "description": "The community's rules, as Markdown, for people to read before they join. May be empty. Signing up means agreeing to them, together with the terms and the policy (`agreed` in `POST /accounts`). Unlike those (`GET /legal/terms`, `GET /legal/policy`), the rules have no effective date: they are whatever this says now.",
+          "default": ""
+        },
         "abuse_contact": {
           "anyOf": [
             {
@@ -710,6 +645,7 @@
       "required": [
         "name",
         "description",
+        "rules",
         "abuse_contact"
       ],
       "title": "ServerSection"

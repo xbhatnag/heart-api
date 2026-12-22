@@ -175,10 +175,6 @@ def people(api) -> list[Person]:
     out = []
     for n, account in enumerate(accounts):
         person = Person(api, account["email"], account["password"])
-        waiting = person.me()["legal"]["accept_required"]
-        if waiting:  # accepting the current versions is part of using the server, not of account management
-            docs = {d: api.info["legal"][d]["version"] for d in waiting}
-            assert person.post("/me/acceptances", json={"accepted": docs}).status_code == 200
         if not person.me()["profile_created"]:
             r = person.put("/me/profile", json=build_profile(api.info, n))
             assert r.status_code in (200, 201), f"can't build a profile for {person.email}: {r.text}"
