@@ -24,7 +24,7 @@ Here's some features that I personally like:
 * **Custom clients**: Ideally, there would be many dating clients that work with all the dating servers. You could choose a client that shows photos last (or not at all). You could choose a client that allows you to swipe. You could choose a client that shows your dating pool in a grid. You could date from a CLI on the terminal, if you want.
 
 And other features that I'm looking into:
-* **Better moderation**: reporting, manual profile verification, forced breaks
+* **Better moderation**: API for reporting bad behavior, manual profile verification, forced breaks
 * **E2EE chats**: between people after matching
 * **Casual dating features**: Location, Coordinate fuzzing, Distance approximation
 * **Profile edit statistics**: # times edited, last edit date
