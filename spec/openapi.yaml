@@ -838,7 +838,7 @@ paths:
       - Dating
       summary: List who likes you
       description: >-
-        List the people who have liked your profile. The number of people visible to you is determined by the server (see `GET /config`).
+        List the people who have liked your profile. The number of people you can see is determined by the server (see `GET /config`).
         Your likes-you list is stable and does not refresh until you make decisions about every profile in the list.
         Liking someone on it will create a match, revealing each other's socials.
       operationId: get_likes_you_likes_you_get
@@ -858,12 +858,10 @@ paths:
     post:
       tags:
       - Dating
-      summary: Like someone, with an emoji
+      summary: Like someone
       description: >-
-        Every like is an emoji, and the client chooses it: any single emoji will do, and a like without one is refused.
-        Liking someone who has already liked you is a match. Until then they can see it: you are on their
-        likes-you list (`GET /likes-you`). Repeating the same like is harmless; the first one stands (a different emoji is a
-        409). While you are paused (`GET /discovery`) you can like only someone who has already liked you.
+        Tell someone that you like them. Your profile will show up on their "likes you" list.
+        If someone likes you, then liking them back automatically creates a match and exchanges your socials.
       operationId: like_like_post
       requestBody:
         content:
@@ -896,40 +894,38 @@ paths:
     get:
       tags:
       - Dating
-      summary: People you matched with, newest first
+      summary: People you matched with
       description: |
-        Everyone you have matched with, newest first. A match is made when two people have each liked the other
-        (`POST /like`), and neither has rejected the other.
-
-        Each entry names the other person by `profile_id` (read it with `GET /profiles/{profile_id}`) and carries **their
-        social links**, which only a match ever sees. Heart has no chat: the links are how matched people reach each other. An
-        entry also has `matched_at`, and the emoji each of you sent: `their_like` and `your_like`.
-
-        All matches are returned at once, not in pages. A match disappears from the list, for both people, when either one
-        rejects the other (`POST /reject`), or when either account is deleted or suspended.
+        Everyone you have matched with. A match is made when two people like each other
+        (`POST /like`).
+        
+        Matches are removed when:
+        
+        * either party rejects the other (`POST /reject`)
+        * the account is deleted
       operationId: get_matches_matches_get
       responses:
         '200':
-          description: Successful Response
+          description: Matches retrieved
           content:
             application/json:
               schema:
                 items:
                   $ref: '#/components/schemas/Match'
                 type: array
-                title: Response Get Matches Matches Get
+                title: List of profile IDs that matched with you
       security:
       - HTTPBearer: []
   /reject:
     post:
       tags:
       - Dating
-      summary: Reject someone, and be rejected by them, for good
+      summary: Reject a profile
       description: >-
-        One action for passing, unmatching and blocking: they all mean never, for both of you. It ends the match if there
-        is one, deletes the likes between you, and neither of you is shown to the other again. The other person is not
-        told. It can't be undone, and repeating it is harmless. A client may offer undo by waiting a few seconds before sending
-        it.
+        Irrevocably declare no further interest in a profile that is visible to you.
+
+        This will end a match if there is one, delete the likes between you, and neither of you will ever be shown to the other again.
+        The other person is not notified when you take this action.
       operationId: reject_reject_post
       requestBody:
         content:
@@ -939,7 +935,7 @@ paths:
         required: true
       responses:
         '204':
-          description: Successful Response
+          description: Profile was rejected
         '404':
           description: No such profile, or you can't see it.
         '422':
@@ -954,24 +950,14 @@ paths:
     get:
       tags:
       - Configuration
-      summary: Statistics about the whole server
+      summary: Get transparency statistics of the server
       description: |
-        Public statistics about the whole server, for people deciding whether to trust it or join it. **It needs no login.** A
-        server publishes them only if it has chosen to (`transparency.enabled` in `GET /config`); otherwise this is a 404.
-
-        Nothing here is about any one person. It counts profiles and the ones other people can see, how many people were active
-        in the last 7 and 30 days, new profiles, matches, rejects, matches that ended because someone rejected the other, suspended
-        accounts, what the admin has done, and, for each rate-limited action, how often its limit was hit and how many
-        callers are cooling down now.
-
-        **Every count is rounded down**, to a multiple of `round_to`, so that a small number can't single people out. A count
-        of 30 with a `round_to` of 10 means "at least 30, fewer than 40". `round_to` is a number the server chooses and also
-        publishes in `GET /config`. A server can instead publish exact counts (`round_to` is null). `as_of` says when the
-        numbers were worked out. Counts of rejects and of matches ended only go back to when the server switched statistics on.
+        Retrieves the most recent anonymized statistics of dating behavior on the server.
+        **This endpoint doesn't need a login.** Anyone can see how others behave on the server before deciding to join.
       operationId: get_transparency_transparency_get
       responses:
         '200':
-          description: Successful Response
+          description: Statistics retrieved
           content:
             application/json:
               schema:
@@ -1412,14 +1398,15 @@ components:
           type: string
           title: Profile Id
           description: The person who liked. Read their profile with `GET /profiles/{profile_id}`. Their social links come only if you match.
-        like:
-          $ref: '#/components/schemas/LikeView'
+        their_emoji:
+          type: string
+          title: Their Emoji
           description: The emoji they sent with their like.
       additionalProperties: false
       type: object
       required:
       - profile_id
-      - like
+      - their_emoji
       title: LikesYou
       description: Someone who has liked you, and whom you haven't decided on.
     LikesYouConfig:
@@ -1894,11 +1881,13 @@ components:
           format: date-time
           title: Matched At
           description: "When the match was made: when the second of you liked."
-        their_like:
-          $ref: '#/components/schemas/LikeView'
+        their_emoji:
+          type: string
+          title: Their Emoji
           description: The emoji they sent with their like.
-        your_like:
-          $ref: '#/components/schemas/LikeView'
+        your_emoji:
+          type: string
+          title: Your Emoji
           description: The emoji you sent with your like.
       additionalProperties: false
       type: object
@@ -1907,8 +1896,8 @@ components:
       - profile_id
       - socials
       - matched_at
-      - their_like
-      - your_like
+      - their_emoji
+      - your_emoji
       title: Match
     AdminProfile:
       properties:
@@ -2388,14 +2377,16 @@ components:
           type: string
           title: Profile Id
           description: "The person to like: the `id` of a profile in your dating pool or your likes-you list."
-        like:
-          $ref: '#/components/schemas/Like'
-          description: The emoji that goes with the like. Every like has one, and there is no default.
+        emoji:
+          type: string
+          maxLength: 32
+          title: Emoji
+          description: 'Exactly one emoji. The client chooses it: the server has no list. Every like has one, and there is no default.'
       additionalProperties: false
       type: object
       required:
       - profile_id
-      - like
+      - emoji
       title: LikeRequest
     LikeResult:
       properties:
@@ -2416,32 +2407,6 @@ components:
       - matched
       - match
       title: LikeResult
-    Like:
-      properties:
-        emoji:
-          type: string
-          maxLength: 32
-          title: Emoji
-          description: 'Exactly one emoji. The client chooses it: the server has no list.'
-      additionalProperties: false
-      type: object
-      required:
-      - emoji
-      title: Like
-      description: |-
-        The emoji that goes with a like. It is about the person: there is no liking a part of a profile, so there is
-        nothing else to put in it.
-    LikeView:
-      properties:
-        emoji:
-          type: string
-          title: Emoji
-          description: "The emoji that was sent: exactly one."
-      additionalProperties: false
-      type: object
-      required:
-      - emoji
-      title: LikeView
     ResendRequest:
       properties:
         email:

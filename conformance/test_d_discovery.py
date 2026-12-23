@@ -8,12 +8,12 @@ import pytest
 from conftest import jpeg
 
 
-HEART = {"emoji": "❤️"}
+HEART = "❤️"
 
 
 def like(person, other, **body):
     """A like, which is ❤️ unless a test says otherwise (a like is always an emoji)."""
-    return person.post("/like", json={"profile_id": other.id, "like": HEART, **body})
+    return person.post("/like", json={"profile_id": other.id, "emoji": HEART, **body})
 
 
 def reject(person, other):
@@ -139,16 +139,16 @@ def test_a_person_you_liked_leaves_your_dating_pool_but_you_stay_in_theirs(pairs
 
 def test_you_cannot_like_yourself_or_an_id_that_does_not_exist(people):
     assert like(people[0], people[0]).status_code == 404
-    assert people[0].post("/like", json={"profile_id": "no-such-profile", "like": HEART}).status_code == 404
+    assert people[0].post("/like", json={"profile_id": "no-such-profile", "emoji": HEART}).status_code == 404
 
 
 def test_liking_needs_a_login(api, people):
-    assert api.http.post("/like", json={"profile_id": people[0].id, "like": HEART}).status_code == 401
+    assert api.http.post("/like", json={"profile_id": people[0].id, "emoji": HEART}).status_code == 401
 
 
 def test_there_is_no_likes_route_any_more(people):
-    assert people[0].post("/likes", json={"profile_id": people[1].id, "like": HEART}).status_code in (404, 405)
-    assert people[0].post("/yup", json={"profile_id": people[1].id, "like": HEART}).status_code in (404, 405)
+    assert people[0].post("/likes", json={"profile_id": people[1].id, "emoji": HEART}).status_code in (404, 405)
+    assert people[0].post("/yup", json={"profile_id": people[1].id, "emoji": HEART}).status_code in (404, 405)
 
 
 # ---- the emoji ----------------------------------------------------------------------------------------------------------
@@ -161,29 +161,29 @@ def test_the_server_publishes_nothing_about_which_emoji_a_like_may_carry(info):
 def test_a_like_must_name_an_emoji(pairs):
     a, b = pairs.fresh()
     assert a.post("/like", json={"profile_id": b.id}).status_code == 422  # no default: a like is an emoji
-    assert like(a, b, like={}).status_code == 422
+    assert like(a, b, emoji=None).status_code == 422
 
 
 def test_a_like_must_be_exactly_one_emoji(pairs):
     a, b = pairs.fresh()
     for bad in ("hi", "🔥🔥", "", " 🔥"):
-        assert like(a, b, like={"emoji": bad}).status_code == 422
+        assert like(a, b, emoji=bad).status_code == 422
 
 
 def test_any_single_emoji_will_do(pairs):
     a, b = pairs.fresh()
-    assert like(a, b, like={"emoji": "🦄"}).status_code == 200  # no list to be on
-    assert like(a, b, like={"emoji": "🦄"}).status_code == 200  # the same again
+    assert like(a, b, emoji="🦄").status_code == 200  # no list to be on
+    assert like(a, b, emoji="🦄").status_code == 200  # the same again
 
 
 def test_the_first_like_stands_and_it_shows_on_a_match_as_data(pairs):
     a, b = pairs.fresh()
-    assert like(a, b, like={"emoji": "🔥"}).status_code == 200
-    assert like(a, b, like={"emoji": "🔥"}).status_code == 200  # the same again
-    assert like(a, b, like={"emoji": "😂"}).status_code == 409
-    match = like(b, a, like={"emoji": "👨‍👩‍👧"}).json()["match"]  # a family is one emoji
-    assert match["their_like"] == {"emoji": "🔥"}
-    assert match["your_like"] == {"emoji": "👨‍👩‍👧"}  # only an emoji: nothing about a part of a profile
+    assert like(a, b, emoji="🔥").status_code == 200
+    assert like(a, b, emoji="🔥").status_code == 200  # the same again
+    assert like(a, b, emoji="😂").status_code == 409
+    match = like(b, a, emoji="👨‍👩‍👧").json()["match"]  # a family is one emoji
+    assert match["their_emoji"] == "🔥"
+    assert match["your_emoji"] == "👨‍👩‍👧"  # only an emoji: nothing about a part of a profile
 
 
 def test_a_like_cannot_be_about_a_part_of_a_profile(pairs):
@@ -191,7 +191,7 @@ def test_a_like_cannot_be_about_a_part_of_a_profile(pairs):
     a, b = pairs.fresh()
     photo = b.me()["photos"][0]["id"] if b.me()["photos"] else "no-photo"
     for target in ({"kind": "photo", "id": photo}, {"kind": "answer", "id": "anything"}):
-        assert like(a, b, like={"emoji": "❤️", "target": target}).status_code == 422
+        assert like(a, b, target=target).status_code == 422
 
 
 # ---- rejecting ------------------------------------------------------------------------------------------------------------

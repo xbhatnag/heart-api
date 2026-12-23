@@ -5,11 +5,11 @@ so the tests that like take a fresh pair."""
 import pytest
 
 CARD = {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}
-HEART = {"emoji": "❤️"}
+HEART = "❤️"
 
 
 def like(person, other):
-    return person.post("/like", json={"profile_id": other.id, "like": HEART})
+    return person.post("/like", json={"profile_id": other.id, "emoji": HEART})
 
 
 def test_reading_a_profile_needs_a_login(api, people):

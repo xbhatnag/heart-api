@@ -6,7 +6,7 @@ import pytest
 
 
 def like(person, other, emoji="❤️"):
-    return person.post("/like", json={"profile_id": other.id, "like": {"emoji": emoji}})
+    return person.post("/like", json={"profile_id": other.id, "emoji": emoji})
 
 
 def reject(person, other):
@@ -50,8 +50,8 @@ def test_someone_who_likes_you_is_in_likes_you_with_their_emoji_and_not_in_your_
     clear(b, people, pairs)
     assert like(a, b, "😘").status_code == 200
     [entry] = likes_you(b)
-    assert set(entry) == {"profile_id", "like"}
-    assert entry["like"] == {"emoji": "😘"}
+    assert set(entry) == {"profile_id", "their_emoji"}
+    assert entry["their_emoji"] == "😘"
     assert entry["profile_id"] == a.id
     profile = b.get(f"/profiles/{a.id}").json()  # who they are is read from their profile
     assert set(profile) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"}  # a card
