@@ -19,6 +19,7 @@ My story has a happy ending, but it came at a cost. Many have endured worse on d
 * Pay-to-play mechanics
 * Addictive loops
 * Depression and loneliness
+* Sting of rejection
 
 A lot of these issues are because other people are dicks. I know that tech cannot solve the "people-being-dicks" problem.
 
