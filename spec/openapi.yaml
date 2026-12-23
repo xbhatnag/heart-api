@@ -15,19 +15,19 @@ paths:
   /config:
     get:
       tags:
-      - server
-      summary: What this server offers and requires
+      - Configuration
+      summary: How is this server configured?
       description: |
-        The server's whole public declaration: everything about how this particular community has chosen to run Heart that a
-        client needs to know. **This endpoint needs no login**, so a client can read it before a person has an account, and it
-        is the first thing a client should ask for.
+        **The server's complete public declaration**: everything about how this particular community has chosen to run Heart that a
+        client needs to know. **This endpoint does not require authentication**, so a client can read it before a person has an
+        account, and it is the first thing a client should ask for.
 
-        **What is not here.** A server's operational settings (where it stores data, how it sends email, whether it sits
+        **What is not here**: A server's operational settings (where it stores data, how it sends email, whether it sits
         behind a proxy) are its own business and are never published.
       operationId: server_info_server_get
       responses:
         '200':
-          description: The server's declaration.
+          description: The server's configuration.
           content:
             application/json:
               schema:
@@ -35,30 +35,24 @@ paths:
   /legal/{document}:
     get:
       tags:
-      - legal
-      summary: The terms or the policy that is in effect now
+      - Legalese
+      summary: Get the active version of a legal document
       description: |
-        The legal document of this kind that is **in effect now**, as Markdown. `document` is `terms` (the terms of service)
-        or `policy` (the privacy policy). A server publishes whichever of them it wants. **It needs no login**, so people can
-        read them before they sign up.
+        Retrieves the version of the legal document that is **in effect as of today** on this server.
+        **This endpoint needs no login**, so people can read the document without signing up.
 
-        A document has an `effective_date`, the day it comes into effect, and a server can publish one before that day, so
-        that people get notice. If a newer document is already published, `succeeded_by` is its effective date: fetch it with
-        `GET /legal/{document}/{effective_date}` to read what will change. When that day comes, this route answers with the
-        new document.
+        If a newer version is published, `succeeded_by` shows the effective date on which that version will take effect.
+        You can fetch the new version with `GET /legal/{document}/{effective_date}` to see what has changed.
 
-        Signing up means agreeing to the terms, the policy and the server's rules as they stand (`agreed` in
-        `POST /accounts`). **When a document changes, nobody has to agree again.** People are given notice instead, and a
-        client is expected to show them what changed. Someone who does not want to continue under the new document can delete
-        their account (`POST /me/deletion`).
-
-        If the server has no document of this kind in effect, this is a 404.
+        **When a new version is published, clients are expected to show the new version to the user**. Users who do
+        not want to continue under the new version of the document should delete their account (`POST /me/deletion`)
+        prior to it taking effect.
       operationId: current_legal_document
       parameters:
       - name: document
         in: path
         required: true
-        description: Which document, `terms` or `policy`.
+        description: The type of document, `terms` (Terms of Service) or `policy` (Privacy Policy)
         schema:
           type: string
           enum:
@@ -67,7 +61,7 @@ paths:
           title: Document
       responses:
         '200':
-          description: The document in effect now.
+          description: The active version of the document.
           content:
             application/json:
               schema:
@@ -84,20 +78,16 @@ paths:
     get:
       tags:
       - legal
-      summary: A terms or policy document by the date it takes effect
+      summary: Get a specific version of a legal document
       description: |
-        The document of this kind that takes effect on `effective_date`, as Markdown, whether that day has come (`effective`
-        is true) or is still ahead (false). This is how a client reads a document that has been announced but is not yet in
-        effect, and how it reads an older one that has been replaced. **It needs no login.**
-
-        The dates a document has had are not listed: a client learns the next one from `succeeded_by`, and the one in effect
-        now from `GET /legal/{document}`. A date on which no document takes effect is a 404.
+        Retrieves a specific version of a legal document, identified by its `effective_date` on this server.
+        **This endpoint needs no login**, so people can read the document without signing up.
       operationId: legal_document_by_date
       parameters:
       - name: document
         in: path
         required: true
-        description: Which document, `terms` or `policy`.
+        description: The type of document, `terms` (Terms of Service) or `policy` (Privacy Policy)
         schema:
           type: string
           enum:
@@ -107,14 +97,14 @@ paths:
       - name: effective_date
         in: path
         required: true
-        description: The day the document takes effect, as `YYYY-MM-DD`.
+        description: The date on which the document takes effect, as `YYYY-MM-DD`.
         schema:
           type: string
           format: date
           title: Effective Date
       responses:
         '200':
-          description: The document that takes effect on that date.
+          description: The requested version of the document.
           content:
             application/json:
               schema:
@@ -133,27 +123,12 @@ paths:
       - accounts
       summary: Create an account
       description: |
-        Stage 1 of joining: make an account with an email address and a password (8 to 128 characters). **It needs no login.**
-        The account can't be used yet. A six-digit code is emailed to the address, and `POST /accounts/confirm` with that code
-        finishes this stage. After that the person logs in (`POST /sessions`) and builds a profile (`PUT /me/profile`).
-
-        What the server checks, in this order. Anything that fails creates nothing:
-
-        - **Rate limit** (`signup`, by network address): 429.
-        - **Email domain.** If the server restricts them (`accounts.email.allowed_domains` in `GET /config`), the address must
-          be at one of them: 422.
-        - **Agreement.** If the server has terms or a policy in effect (`GET /legal/terms`, `GET /legal/policy`) or has rules
-          (`server.rules` in `GET /config`), `agreed` must be true: the person agrees to all of them as they stand now. It is
-          one yes, not one per document. Without it, 422. When a document later changes, nobody is asked again.
-        - **Minimum age.** If the server sets one (`age.minimum`), `birth_date` is required. The age is worked out and compared,
-          and the date is thrown away: it is never stored or logged. Younger than the minimum is a 403 `too_young`, with
-          `minimum_age`.
-        - **The address.** One that already has a *confirmed* account is a 409 `email_in_use`. One with only an unconfirmed
-          account doesn't block its real owner: the old claim is replaced. One whose confirmed account was deleted less than
-          `accounts.email.reuse_delay_days` days ago is a 409 `email_delay`, with `available_at`, the moment it can sign up
-          again. Codes are limited per address (`email_code`).
-
-        The code works for 15 minutes. An account that is never confirmed is deleted after `accounts.unconfirmed_hours`.
+        Creates an account with a given email address, password and date-of-birth. The date-of-birth is only used for
+        checking against server's minimum age requirement and is discarded after use.
+        
+        If account creation is successful, a six-digit code is emailed to the address, which must be validated using
+        `POST /accounts/confirm`. An account that is never validated is deleted after `accounts.unconfirmed_hours`
+        (See GET /config).
       operationId: create_account_accounts_post
       requestBody:
         content:
@@ -163,36 +138,25 @@ paths:
         required: true
       responses:
         '201':
-          description: Successful Response
+          description: Account was created.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Account'
         '403':
-          description: Younger than the server's minimum age (`too_young`).
+          description: Date of Birth does not meet server's minimum age requirement.
         '409':
           description: >-
-            That address already has a confirmed account (`email_in_use`), or had one deleted too recently (`email_delay`, with
-            `available_at`).
+            The email address cannot be used: account already exists or cooldown is active on email.
         '422':
-          description: A required field is missing, the person has not agreed (`agreed`), or the address isn't allowed.
-        '429':
-          description: Too many signups from this address.
+          description: A required field is missing or incorrect.
   /accounts/confirm:
     post:
       tags:
       - accounts
-      summary: Confirm your email with the emailed code
+      summary: Confirm your account with a verification code
       description: |
-        Confirms the address with the six-digit code that was emailed when the account was created (or by
-        `POST /accounts/resend`), which finishes stage 1: the account can now log in. **It needs no login**, and it doesn't
-        log anyone in: call `POST /sessions` next.
-
-        - A wrong code is a 400 `wrong_code`, with `guesses_left`. Five wrong guesses void the code.
-        - When there is no code to try, the answer is a 409 (`no_code` or `code_unusable`): none was sent, it expired after 15
-          minutes, or five wrong guesses voided it. Ask for a new one with `POST /accounts/resend`. An address with no account
-          at all also answers `no_code`, so this can't be used to find out which addresses have accounts.
-        - Confirming an account that is already confirmed just answers with the account again, so a retry is harmless.
+        Confirms your account with the six-digit code that was emailed during account creation.
       operationId: confirm_accounts_confirm_post
       requestBody:
         content:
@@ -202,15 +166,15 @@ paths:
         required: true
       responses:
         '200':
-          description: Successful Response
+          description: Account is verified
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Account'
         '400':
-          description: Wrong code (`wrong_code`, with `guesses_left`).
+          description: Incorrect verification code
         '409':
-          description: No code, it expired, or five wrong guesses voided it. Ask for a new one.
+          description: Code expired. Ask for a new one.
         '422':
           description: Validation Error
           content:
@@ -223,13 +187,8 @@ paths:
       - accounts
       summary: Send a new confirmation code
       description: |
-        Emails a new confirmation code to an address whose account isn't confirmed yet. The new code replaces the old one.
-        **It needs no login.**
-
-        **It always answers 202 in the same way**, whether or not the address has an account, whether it is already confirmed,
-        and whether a code was actually sent, so it can't be used to find out which addresses have accounts. A code is sent at
-        most once a minute for an account: asking sooner sends nothing and still answers 202. Requests are also limited per
-        address (`email_code`, 429).
+        Sends a new confirmation code to the email address of the unverified account. The new code replaces the old one.
+        A successful response does not mean that an account with that email exists or that a code was sent.
       operationId: resend_accounts_resend_post
       requestBody:
         content:
@@ -250,21 +209,9 @@ paths:
     post:
       tags:
       - sessions
-      summary: Log in
+      summary: Login
       description: |
-        Logs in with an email address and a password, and returns a session `token`. Send it as
-        `Authorization: Bearer <token>` on every other request. **It needs no login.** The token is a secret and is shown only
-        here.
-
-        A session lasts `sessions.lifetime_days` from now, and stops working after `sessions.idle_days` without being used
-        (both in `GET /config`). Using it keeps it from going idle. A person can have several sessions at once, one for each
-        device.
-
-        - **401**: the email or the password is wrong. It is the same answer for an unknown address and for a wrong password.
-        - **403 `email_unconfirmed`**: confirm the address first (`POST /accounts/confirm`).
-        - **403 `account_suspended`**: with a `note`, the reason the admin gave. The person can't log in until the suspension is
-          lifted.
-        - **429**: too many attempts from this network address (`login`).
+        Exchange an email address and a password for a session token. Send it as `Authorization: Bearer <token>` on every request.
       operationId: login_sessions_post
       requestBody:
         content:
@@ -274,18 +221,16 @@ paths:
         required: true
       responses:
         '200':
-          description: Successful Response
+          description: Login successful. Session created.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Session'
         '401':
-          description: Wrong email or password (the same answer for both).
+          description: Wrong email or password
         '403':
           description: >-
-            The email isn't confirmed (`email_unconfirmed`), or the account is suspended (`account_suspended`, with the `note`).
-        '429':
-          description: Too many attempts from this address.
+            The account is suspended or not verified.
         '422':
           description: Validation Error
           content:
@@ -295,40 +240,35 @@ paths:
     delete:
       tags:
       - sessions
-      summary: Log out everywhere
+      summary: Logout everywhere
       description: >-
-        Ends every session of this account, on every device, including the one making the request. Use it when a device is lost,
-        or after leaving a session open somewhere else.
+        Immdiately invalidates all sessions of this account, on every device, including the one making the request.
       operationId: logout_everywhere_sessions_delete
       responses:
         '204':
-          description: Successful Response
+          description: All sessions invalidated.
       security:
       - HTTPBearer: []
   /sessions/current:
     delete:
       tags:
       - sessions
-      summary: Log out
+      summary: Logout from this session
       description: >-
-        Ends the session this request was made with, so its token stops working. The account's other sessions are not affected
-        (see `DELETE /sessions` for all of them).
+        Immediately ends this session, invalidating the token.
       operationId: logout_sessions_current_delete
       responses:
         '204':
-          description: Successful Response
+          description: Session invalidated.
       security:
       - HTTPBearer: []
   /me/password:
     put:
       tags:
       - accounts
-      summary: Change your password
+      summary: Change password
       description: >-
-        Changes your password. Give the current one and a new one of 8 to 128 characters. A wrong current password is a 403
-        `wrong_password`, and these attempts are limited like login attempts (`login`, per account). **Every other session of
-        yours ends**, so a session someone else holds doesn't survive a password change; the one this request was made with
-        stays.
+        Changes the password of this account. Invalidates all sessions, requiring re-login.
       operationId: change_password_me_password_put
       requestBody:
         content:
@@ -338,9 +278,9 @@ paths:
         required: true
       responses:
         '204':
-          description: Successful Response
+          description: Password changed
         '403':
-          description: The current password is wrong (`wrong_password`).
+          description: The current password is wrong
         '422':
           description: Validation Error
           content:
@@ -353,15 +293,12 @@ paths:
     post:
       tags:
       - accounts
-      summary: Ask for a password-reset email
+      summary: Request password-reset email
       description: |
-        Starts a password reset for someone who can't log in. If the address belongs to a confirmed, active account, a
-        single-use reset token is emailed to it, good for 60 minutes. **It needs no login.** The token is then sent to
-        `POST /password-reset/confirm` with the new password.
+        Starts a password reset for someone who can't log in. If the account exists, a single-use reset token is emailed.
+        The token can be used to change the account password via `POST /password-reset/confirm`.
 
-        **It always answers 202 in the same way**, whether or not the address has an account (and a suspended or unconfirmed
-        account is sent nothing, with the same answer), so it can't be used to find out which addresses have accounts.
-        Requests are limited both by network address and by email address (`password_reset`, 429).
+        A successful response does not mean that an account with that email exists or that an email was sent.
       operationId: password_reset_password_reset_post
       requestBody:
         content:
@@ -382,12 +319,9 @@ paths:
     post:
       tags:
       - accounts
-      summary: Set a new password with a reset token
+      summary: Change account password with a reset token
       description: >-
-        Sets a new password (8 to 128 characters) using the token from the reset email, and uses the token up: it works once.
-        **Every session of the account ends**, so the person logs in again with the new password. **It needs no login.** A token
-        that is wrong, already used or expired (they last 60 minutes) is a 409 `reset_token_invalid`. Attempts are limited like
-        login attempts (`login`, per network address).
+        Changes account password using the token from the reset email. Token cannot be reused. Invalidates all sessions, requiring re-login.
       operationId: password_reset_confirm_password_reset_confirm_post
       requestBody:
         content:
@@ -397,9 +331,9 @@ paths:
         required: true
       responses:
         '204':
-          description: Successful Response
+          description: Password changed
         '409':
-          description: The token is wrong, used or expired (`reset_token_invalid`).
+          description: Invalid token (wrong or expired)
         '422':
           description: Validation Error
           content:
@@ -410,14 +344,14 @@ paths:
     post:
       tags:
       - accounts
-      summary: Delete your account
+      summary: Delete account
       description: >-
-        Deletes your account and everything about it: your profile, photos, selfie-pose video, reactions, matches, sessions and
-        email address, which can sign up again once the server's email delay has passed (`accounts.email.reuse_delay_days`: 0
-        means at once). **It can't be undone**, and it is the only way to get a different name, since a name can never be
-        changed. You must give your password (a wrong one is a 403 `wrong_password`,
-        limited like login attempts). It is also the way out for someone who does not want to continue under a changed
-        terms of service or policy (`GET /legal/{document}`). Anyone you were matched with simply no longer sees the match.
+        Irreversibly deletes your account.
+        * Your name, description, prompt answers, choices, pictures, selfie-pose video are deleted.
+        * Your profile is removed from all matches, admirers and dating pools.
+
+        Your email address can be used to create a new account on this server after
+        `accounts.email.reuse_delay_days`.
       operationId: delete_me_me_deletion_post
       requestBody:
         content:
@@ -427,9 +361,9 @@ paths:
         required: true
       responses:
         '204':
-          description: Successful Response
+          description: Account is deleted
         '403':
-          description: The password is wrong (`wrong_password`).
+          description: Incorrect password
         '422':
           description: Validation Error
           content:
@@ -442,20 +376,14 @@ paths:
     get:
       tags:
       - profile
-      summary: Your account and profile
+      summary: See your dating profile and preferences
       description: |
-        Everything about your own account: your profile as you set it, plus things that are private to you and never appear
-        on a profile you show others, your email address and your audience rules (`shown_to`, whom you are shown to, and
-        `filters`, whom you see). It is the first thing to call after logging in.
-
-        It says nothing about whether the profile is finished, because a client can see that from what it holds and the
-        server's rules (`GET /config`): how many photos you have against `profile.photos.min`, whether `selfie_pose` is
-        null where `profile.selfie_pose.enabled`, and so on. Whether you are in discovery, and what stops you, is
-        `GET /discovery`; `POST /discovery/resume` names the parts of the profile that fall short.
+        Retrieve your dating profile and related preferences. Your profile is what is visible to other people
+        on the server, but your preferences are private.
       operationId: get_me_me_get
       responses:
         '200':
-          description: Successful Response
+          description: Dating profile retrieved.
           content:
             application/json:
               schema:
@@ -576,7 +504,6 @@ paths:
           picture itself is not re-encoded, so its quality is untouched.
         - **Limits** come from `GET /config` (`profile.photos`): a file larger than `max_megabytes` is a 413, and more than `max`
           photos is a 422. A `max` of 0 is a server that doesn't use photos: every upload is a 422.
-        - **Uploads are rate limited** (`upload`, 429). Refused uploads aren't counted.
 
         Photos are shown in the order they were added, and the first is the one shown on a card. The answer has the photo's `id`,
         which is what `GET /photos/{photo_id}` takes.
@@ -600,8 +527,6 @@ paths:
           description: Not a JPEG, PNG or WebP.
         '422':
           description: The server doesn't use photos, or you have the most it allows.
-        '429':
-          description: Too many uploads.
       security:
       - HTTPBearer: []
   /me/photos/{photo_id}:
@@ -725,8 +650,6 @@ paths:
           description: Not an MP4, QuickTime or WebM video, or damaged.
         '422':
           description: The server doesn't use selfie-pose videos, or the video isn't about the length asked.
-        '429':
-          description: Too many uploads.
       security:
       - HTTPBearer: []
   /selfie-poses/{profile_id}:
@@ -959,8 +882,6 @@ paths:
           description: No such profile, or you can't see it (a paused person is seen only by people they reacted to).
         '409':
           description: You already reacted to them with a different emoji.
-        '429':
-          description: You are reacting too fast. `Retry-After` says when to come back.
         '422':
           description: Validation Error
           content:
@@ -1067,7 +988,7 @@ paths:
 
         An admin session lasts until it is ended (`DELETE /admin/sessions/current`) or the admin password is changed, which
         ends every admin session. Both a login and a failed attempt are written to the audit log (`GET /admin/audit`).
-        Attempts are limited (`login`, 429). A wrong password, or no password set on the server at all, is a 401.
+        A wrong password, or no password set on the server at all, is a 401.
       operationId: admin_login_admin_sessions_post
       requestBody:
         content:
@@ -1084,8 +1005,6 @@ paths:
                 $ref: '#/components/schemas/AdminSession'
         '401':
           description: Wrong password, or none is set.
-        '429':
-          description: Too many attempts.
         '422':
           description: Validation Error
           content:
@@ -2080,10 +1999,6 @@ components:
           type: string
           title: Id
           description: Your account's id, which is also the id of your profile.
-        email:
-          type: string
-          title: Email
-          description: "The address your account was made with. Private to you: it is never on a profile."
         name:
           anyOf:
           - type: string
@@ -2139,7 +2054,6 @@ components:
       type: object
       required:
       - id
-      - email
       - name
       - description
       - choices
