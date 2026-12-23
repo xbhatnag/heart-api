@@ -1,7 +1,7 @@
 # Heart API
 <img width="100" height="100" alt="Heart Logo" src="https://github.com/user-attachments/assets/d1b47c92-c852-4e74-ae9e-51158f09dd2f" />
 
-Heart is an API for online dating that encourage fairness, transparency, honesty and safety.
+Heart is an API for online dating that tries to encourage fairness, transparency, honesty and safety.
 
 Curious about the technical spec? [Read it here!](https://xbhatnag.github.io/heart-api/reference/)
 
