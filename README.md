@@ -26,8 +26,7 @@ Here's some features that I personally like:
 And other features that I'm looking into:
 * **Better moderation**: reporting, manual profile verification, forced breaks
 * **E2EE chats**: between people after matching
-* **Location-based features**: Map views, distance estimation
-* **Hookup-style features
+* **Casual dating features**: Location, Coordinate fuzzing, Distance approximation
 * **Profile edit statistics**: # times edited, last edit date
 * **Passwords to join servers**: can rotate and be shared out-of-band to discourage spam accounts
 
