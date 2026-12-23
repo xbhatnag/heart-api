@@ -5,37 +5,59 @@ import pytest
 from conftest import SECRET, build_profile, jpeg
 
 
-def put(person, **changes):
+def write(person, **changes):
     body = build_profile(person.api.info, 99)
     body.update(changes)
-    return person.put("/me/profile", json=body)
+    return person.patch("/me/profile", json=body)
 
 
 def test_every_person_in_the_pool_has_a_profile_and_is_in_discovery(people):
     for person in people:
         me = person.me()
-        assert me["name"] and me["socials"]
+        assert me["name"] and person.get("/me/socials").json()
         assert person.get("/discovery").json()["paused"] is False
 
 
-def test_a_profile_without_a_social_link_is_refused(people):
-    r = people[0].patch("/me/profile", json={"socials": []})
+def test_your_own_profile_is_the_same_object_everyone_else_reads(people):
+    person = people[0]
+    me = person.me()
+    assert me == person.get(f"/profiles/{me['id']}").json()
+    assert not {"email", "socials", "shown_to", "filters"} & set(me)  # social links and preferences are their own resources
+
+
+def test_a_person_without_a_social_link_is_refused(people):
+    r = people[0].put("/me/socials", json=[])
     assert r.status_code == 422
-    assert people[0].me()["socials"]  # unchanged
+    assert people[0].get("/me/socials").json()  # unchanged
 
 
 def test_patch_changes_only_what_it_names(people, info):
     person = people[0]
     before = person.me()
-    r = person.patch("/me/profile", json={"socials": before["socials"]})
+    socials = person.get("/me/socials").json()
+    r = person.patch("/me/profile", json={"description": before["description"]})
     assert r.status_code == 200 and r.json()["name"] == before["name"]
-    assert r.json()["socials"] == before["socials"] and r.json()["photos"] == before["photos"]
+    assert r.json() == before and person.get("/me/socials").json() == socials  # (a profile write leaves the links alone)
+
+
+def test_preferences_are_their_own_private_resource(people):
+    person = people[-1]
+    r = person.get("/me/preferences")
+    assert r.status_code == 200 and set(r.json()) == {"shown_to", "filters"}
+    before = r.json()
+    try:
+        r = person.put("/me/preferences", json={})  # both cleared: no rule
+        assert r.status_code == 200 and r.json() == {"shown_to": [], "filters": []}
+        assert person.get("/me/preferences").json() == r.json()
+        assert person.patch("/me/profile", json={"filters": []}).status_code == 422  # (not part of a profile)
+    finally:
+        person.put("/me/preferences", json={key: [{"prompt_id": c["prompt_id"], "values": c["values"]} for c in value] for key, value in before.items()})
 
 
 def test_a_name_cannot_be_changed_once_set(people, info):
     person = people[0]
     before = person.me()
-    for r in (person.patch("/me/profile", json={"name": before["name"] + "x"}), put(person, name=before["name"] + "x")):
+    for r in (person.patch("/me/profile", json={"name": before["name"] + "x"}), write(person, name=before["name"] + "x")):
         assert r.status_code == 409 and r.json() == {"detail": "name_locked"}
     assert person.me() == before  # nothing in a refused request is applied
     assert person.patch("/me/profile", json={"name": before["name"]}).status_code == 200  # the same name is fine
@@ -73,18 +95,18 @@ def test_a_description_over_the_servers_maximum_is_refused(people, info):
 
 def test_a_platform_the_server_does_not_define_is_refused(people, info):
     assert "not_a_listed_platform" not in info["profile"]["socials"]["platforms"]
-    r = people[0].patch("/me/profile", json={"socials": [{"platform": "not_a_listed_platform", "handle": "@x"}]})
+    r = people[0].put("/me/socials", json=[{"platform": "not_a_listed_platform", "handle": "@x"}])
     assert r.status_code == 422
 
 
 def test_a_link_on_any_platform_the_server_defines_is_accepted(people, info):
     person = people[-1]
-    before = person.me()["socials"]
+    before = person.get("/me/socials").json()
     try:
         for platform in info["profile"]["socials"]["platforms"]:
-            assert person.patch("/me/profile", json={"socials": [{"platform": platform, "handle": "@x"}]}).status_code == 200, platform
+            assert person.put("/me/socials", json=[{"platform": platform, "handle": "@x"}]).status_code == 200, platform
     finally:
-        person.patch("/me/profile", json={"socials": before})
+        person.put("/me/socials", json=before)
 
 
 def test_an_answer_to_an_unknown_question_is_refused(people, info):
@@ -155,16 +177,15 @@ def test_a_rule_on_a_prompt_that_does_not_allow_it_is_refused(people, info):
     if not forbidden:
         pytest.skip("every prompt allows filtering here")
     person = people[0]
-    r = person.patch("/me/profile", json={"filters": [{"prompt_id": forbidden[0]["id"], "values": [forbidden[0]["options"][0]]}]})
+    r = person.put("/me/preferences", json={"filters": [{"prompt_id": forbidden[0]["id"], "values": [forbidden[0]["options"][0]]}]})
     assert r.status_code == 422
 
 
-def test_putting_a_profile_replaces_everything_it_does_not_mention(people):
+def test_a_profile_is_only_ever_changed_a_part_at_a_time(people):
     person = people[-1]
     before = person.me()
-    r = put(person, name=before["name"], shown_to=[])
-    assert r.status_code == 200 and r.json()["name"] == before["name"]
-    person.put("/me/profile", json={**build_profile(person.api.info, 0), "name": before["name"]})
+    assert person.put("/me/profile", json={**build_profile(person.api.info, 0), "name": before["name"]}).status_code == 405  # (no replacing)
+    assert person.patch("/me/profile", json={}).status_code == 200 and person.me() == before  # nothing named: nothing changes
 
 
 # ---- photos -------------------------------------------------------------------------------------------------------

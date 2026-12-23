@@ -129,6 +129,11 @@ def make_selfie(person: "Person", rule: dict, observed: dict | None = None) -> N
     seen["me_after"] = person.me()
 
 
+def build_socials(info: dict, n: int) -> list[dict]:
+    """Social links for this server: one is all a person needs (`PUT /me/socials`, which is not part of a profile)."""
+    return [{"platform": info["profile"]["socials"]["platforms"][0], "handle": f"@tester{n}"}]
+
+
 def build_profile(info: dict, n: int) -> dict:
     """A valid profile for this server, worked out from what it publishes."""
     profile = info["profile"]
@@ -138,7 +143,6 @@ def build_profile(info: dict, n: int) -> dict:
         text = "Hello from the conformance suite, number %d. " % n
         text = (text * (description["min_length"] // len(text) + 1))[: max(description["min_length"], 1)]
         body["description"] = text[: description["max_length"]]
-    body["socials"] = [{"platform": profile["socials"]["platforms"][0], "handle": f"@tester{n}"}]  # one is all a profile needs
     prompts = profile["prompts"]
     questions = prompts["questions"]
     required = [q for q in questions if q["min_length"] > 0]  # a minimum above 0 is how a question is required
@@ -175,9 +179,12 @@ def people(api) -> list[Person]:
     out = []
     for n, account in enumerate(accounts):
         person = Person(api, account["email"], account["password"])
-        if person.me()["name"] is None:  # (no profile yet)
-            r = person.put("/me/profile", json=build_profile(api.info, n))
-            assert r.status_code in (200, 201), f"can't build a profile for {person.email}: {r.text}"
+        if person.me()["name"] is None:  # (nothing yet: a profile begins with the first PATCH)
+            r = person.patch("/me/profile", json=build_profile(api.info, n))
+            assert r.status_code == 200, f"can't build a profile for {person.email}: {r.text}"
+        if not person.get("/me/socials").json():
+            r = person.put("/me/socials", json=build_socials(api.info, n))
+            assert r.status_code == 200, f"can't set social links for {person.email}: {r.text}"
         photos = api.info["profile"]["photos"]
         for _ in range(max(0, photos["min"] - len(person.me()["photos"]))):  # (a server without photos has a min of 0)
             r = person.post("/me/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")})
