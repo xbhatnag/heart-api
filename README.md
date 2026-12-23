@@ -16,6 +16,7 @@ Here's some features that I personally like:
 * **Server-definable prompts**: servers can define their own open-ended text questions and multiple-choice questions for people to fill out
 * **Transparency statistics**: servers publish anonymized statistics about dating behavior on their server, accessible without a login
 * **Taking breaks**: people can take breaks and stop their profile from being shown to others for as long as they like
+* **Photos not required**: it is possible to create text-only dating servers that don't allow photos
 * **Selfie-poses**: servers can require a person to record a selfie holding a randomly-chosen pose. The video is attached to the person's profile, giving others on the server an additional validation mechanism. This can make it easier to identify fake profiles and misleading photos.
 * **Upfront declarations**: servers publish their rules, terms of service, privacy policy and statistics, accessible without a login. People can look at all the information and decide whether they want to join.
 
