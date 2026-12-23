@@ -74,12 +74,12 @@ def test_the_video_is_part_of_being_in_discovery_for_everyone(people, rule):
 def test_it_is_final(people, rule):
     person = people[0]
     before = person.me()["selfie_pose"]
-    r = person.post("/me/selfie-pose/challenge")
+    r = person.post("/selfie-pose/challenge")
     assert r.status_code == 409 and r.json() == {"detail": "selfie_pose_set"}
-    r = person.post("/me/selfie-pose", files=video(rule))
+    r = person.post("/selfie-pose", files=video(rule))
     assert r.status_code == 409 and r.json() == {"detail": "selfie_pose_set"}
-    assert person.delete("/me/selfie-pose").status_code in (404, 405)  # there is no way to take it back
-    assert person.put("/me/selfie-pose", files=video(rule)).status_code in (404, 405)  # or to replace it
+    assert person.delete("/selfie-pose").status_code in (404, 405)  # there is no way to take it back
+    assert person.put("/selfie-pose", files=video(rule)).status_code in (404, 405)  # or to replace it
     assert person.me()["selfie_pose"] == before
 
 
@@ -89,7 +89,7 @@ def test_everyone_who_can_see_a_profile_sees_its_video_and_the_pose(api, pairs, 
     if viewer is None:
         pytest.skip("no unused pair of accounts left")
     pairs.use(owner, viewer)
-    url = f"/selfie-poses/{owner.id}"
+    url = f"/selfie-pose/{owner.id}"
     # The viewer can read only people they have been given: the owner reacts to the viewer, who now has an admirer.
     assert owner.post("/react", json={"profile_id": viewer.id, "reaction": {"emoji": "❤️"}}).status_code == 200
     assert viewer.get(url).status_code == 200
@@ -99,4 +99,4 @@ def test_everyone_who_can_see_a_profile_sees_its_video_and_the_pose(api, pairs, 
 
 
 def test_there_is_no_video_for_a_profile_that_does_not_exist(people, rule):
-    assert people[0].get("/selfie-poses/no-such-profile").status_code == 404
+    assert people[0].get("/selfie-pose/no-such-profile").status_code == 404

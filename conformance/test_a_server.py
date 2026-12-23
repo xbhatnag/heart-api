@@ -105,6 +105,6 @@ def test_the_abuse_contact_is_an_email_address_or_null(info):
     assert contact is None or ("@" in contact and " " not in contact)
 
 
-@pytest.mark.parametrize("path", ["/dating-pool", "/matches", "/me", "/me/profile", "/me/socials", "/me/preferences"])
+@pytest.mark.parametrize("path", ["/dating-pool", "/matches", "/profiles/me", "/socials", "/preferences"])
 def test_routes_that_need_a_login_say_so(api, path):
     assert api.http.get(path).status_code in (401, 405)

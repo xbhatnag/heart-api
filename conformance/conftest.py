@@ -91,7 +91,7 @@ class Person:
         return self.api.http.delete(path, headers=self.headers, **kw)
 
     def me(self) -> dict:
-        r = self.get("/me")
+        r = self.get("/profiles/me")
         assert r.status_code == 200, r.text
         return r.json()
 
@@ -115,22 +115,22 @@ def make_selfie(person: "Person", rule: dict, observed: dict | None = None) -> N
         return {"status": r.status_code, "json": r.json() if r.headers.get("content-type", "").startswith("application/json") else None}
 
     video = {"file": ("selfie.mp4", mp4(rule["seconds"], secret=True), "video/mp4")}
-    seen["upload_before_a_pose"] = answer(person.post("/me/selfie-pose", files=video))
-    seen["given"] = answer(person.post("/me/selfie-pose/challenge"))
-    seen["given_again"] = answer(person.post("/me/selfie-pose/challenge"))
-    seen["not_a_video"] = answer(person.post("/me/selfie-pose", files={"file": ("s.mp4", b"definitely not a video", "video/mp4")}))
-    seen["wrong_length"] = answer(person.post("/me/selfie-pose", files={"file": ("s.mp4", mp4(rule["seconds"] + 30), "video/mp4")}))
-    seen["given_after_refusals"] = answer(person.post("/me/selfie-pose/challenge"))
+    seen["upload_before_a_pose"] = answer(person.post("/selfie-pose", files=video))
+    seen["given"] = answer(person.post("/selfie-pose/challenge"))
+    seen["given_again"] = answer(person.post("/selfie-pose/challenge"))
+    seen["not_a_video"] = answer(person.post("/selfie-pose", files={"file": ("s.mp4", b"definitely not a video", "video/mp4")}))
+    seen["wrong_length"] = answer(person.post("/selfie-pose", files={"file": ("s.mp4", mp4(rule["seconds"] + 30), "video/mp4")}))
+    seen["given_after_refusals"] = answer(person.post("/selfie-pose/challenge"))
     seen["me_before"] = person.me()["selfie_pose"]
-    seen["kept"] = answer(person.post("/me/selfie-pose", files=video))
+    seen["kept"] = answer(person.post("/selfie-pose", files=video))
     assert seen["kept"]["status"] == 201, seen["kept"]
-    served = person.get(f"/selfie-poses/{person.id}")
+    served = person.get(f"/selfie-pose/{person.id}")
     seen["served"] = {"status": served.status_code, "type": served.headers.get("content-type"), "bytes": served.content}
     seen["me_after"] = person.me()
 
 
 def build_socials(info: dict, n: int) -> list[dict]:
-    """Social links for this server: one is all a person needs (`PUT /me/socials`, which is not part of a profile)."""
+    """Social links for this server: one is all a person needs (`PUT /socials`, which is not part of a profile)."""
     return [{"platform": info["profile"]["socials"]["platforms"][0], "handle": f"@tester{n}"}]
 
 
@@ -180,14 +180,14 @@ def people(api) -> list[Person]:
     for n, account in enumerate(accounts):
         person = Person(api, account["email"], account["password"])
         if person.me()["name"] is None:  # (nothing yet: a profile begins with the first PATCH)
-            r = person.patch("/me/profile", json=build_profile(api.info, n))
+            r = person.patch("/profiles/me", json=build_profile(api.info, n))
             assert r.status_code == 200, f"can't build a profile for {person.email}: {r.text}"
-        if not person.get("/me/socials").json():
-            r = person.put("/me/socials", json=build_socials(api.info, n))
+        if not person.get("/socials").json():
+            r = person.put("/socials", json=build_socials(api.info, n))
             assert r.status_code == 200, f"can't set social links for {person.email}: {r.text}"
         photos = api.info["profile"]["photos"]
         for _ in range(max(0, photos["min"] - len(person.me()["photos"]))):  # (a server without photos has a min of 0)
-            r = person.post("/me/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")})
+            r = person.post("/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")})
             assert r.status_code == 201, r.text
         selfie = api.info["profile"]["selfie_pose"]
         if selfie["enabled"] and not person.me()["selfie_pose"]:  # where a server uses it, it is required of everyone

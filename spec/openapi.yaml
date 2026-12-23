@@ -45,7 +45,7 @@ paths:
         You can fetch the new version with `GET /legal/{document}/{effective_date}` to see what has changed.
 
         **When a new version is published, clients are expected to show the new version to the user**. Users who do
-        not want to continue under the new version of the document should delete their account (`POST /me/deletion`)
+        not want to continue under the new version of the document should delete their account (`POST /accounts/delete`)
         prior to it taking effect.
       operationId: current_legal_document
       parameters:
@@ -262,14 +262,14 @@ paths:
           description: Session invalidated.
       security:
       - HTTPBearer: []
-  /me/password:
+  /accounts/password:
     put:
       tags:
       - Account Management
       summary: Change password
       description: >-
         Changes the password of this account. Invalidates all sessions, requiring re-login.
-      operationId: change_password_me_password_put
+      operationId: change_password_accounts_password_put
       requestBody:
         content:
           application/json:
@@ -289,17 +289,17 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /password-reset:
+  /accounts/password-reset:
     post:
       tags:
       - Account Management
       summary: Request password-reset email
       description: |
         Starts a password reset for someone who can't log in. If the account exists, a single-use reset token is emailed.
-        The token can be used to change the account password via `POST /password-reset/confirm`.
+        The token can be used to change the account password via `POST /accounts/password-reset/confirm`.
 
         A successful response does not mean that an account with that email exists or that an email was sent.
-      operationId: password_reset_password_reset_post
+      operationId: password_reset_accounts_password_reset_post
       requestBody:
         content:
           application/json:
@@ -315,14 +315,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /password-reset/confirm:
+  /accounts/password-reset/confirm:
     post:
       tags:
       - Account Management
       summary: Change account password with a reset token
       description: >-
         Changes account password using the token from the reset email. Token cannot be reused. Invalidates all sessions, requiring re-login.
-      operationId: password_reset_confirm_password_reset_confirm_post
+      operationId: password_reset_confirm_accounts_password_reset_confirm_post
       requestBody:
         content:
           application/json:
@@ -340,19 +340,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /me/deletion:
+  /accounts/delete:
     post:
       tags:
       - Account Management
       summary: Delete account
       description: >-
-        Irreversibly deletes your account.
+        Irreversibly deletes your account:
+
         * Your name, description, prompt answers, choices, pictures, selfie-pose video are deleted.
         * Your profile is removed from all matches, admirers and dating pools.
 
         Your email address can be used to create a new account on this server after
         `accounts.email.reuse_delay_days`.
-      operationId: delete_me_me_deletion_post
+      operationId: delete_me_accounts_delete_post
       requestBody:
         content:
           application/json:
@@ -372,18 +373,15 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /me:
+  /profiles/me:
     get:
       tags:
       - profile
       summary: See your profile
       description: |
-        Your own profile, exactly as other people see it: the same as `GET /profiles/{profile_id}` with your own id. Your
-        `name` is null until you have chosen one (`PATCH /me/profile`), which is how a client can tell that you haven't begun.
-
-        Your social links (`GET /me/socials`) and your preferences (`GET /me/preferences`) are not part of a profile: the
-        links are shown only to a match, and the preferences are private.
-      operationId: get_me_me_get
+        Your own profile, exactly as other people see it: the same as `GET /profiles/{profile_id}` with your own id. `me` is
+        reserved for this: it is never the id of a profile.
+      operationId: get_me_profiles_me_get
       responses:
         '200':
           description: Your profile.
@@ -393,14 +391,13 @@ paths:
                 $ref: '#/components/schemas/Profile'
       security:
       - HTTPBearer: []
-  /me/profile:
     patch:
       tags:
       - profile
       summary: Setup/Update your profile
       description: |
         Update your profile or set it up for the first time, according to the server's rules (see `GET /config`).
-      operationId: patch_profile_me_profile_patch
+      operationId: patch_profile_profiles_me_patch
       requestBody:
         content:
           application/json:
@@ -420,7 +417,7 @@ paths:
           description: Profile breaks server rules
       security:
       - HTTPBearer: []
-  /me/socials:
+  /socials:
     get:
       tags:
       - profile
@@ -429,7 +426,7 @@ paths:
         Retrieves socials (handles and platforms) associated with your profile.
         People who have matched with you can reach out to you on these platforms.
         **This information is only shown to people who match with you.**
-      operationId: get_socials_me_socials_get
+      operationId: get_socials_socials_get
       responses:
         '200':
           description: Your socials
@@ -449,7 +446,7 @@ paths:
       description: |
         Replaces all your socials. Servers require **at least one** social to be set for
         for the platforms that they allow (see `GET /config`).
-      operationId: put_socials_me_socials_put
+      operationId: put_socials_socials_put
       requestBody:
         content:
           application/json:
@@ -474,7 +471,7 @@ paths:
           description: The server doesn't accept these platforms
       security:
       - HTTPBearer: []
-  /me/preferences:
+  /preferences:
     get:
       tags:
       - profile
@@ -482,7 +479,7 @@ paths:
       description: |
         Who may see you and whose profiles you are shown. They are **private**: nobody else ever sees them, and they are not
         part of your profile. Both are empty (no rule) until you set them.
-      operationId: get_preferences_me_preferences_get
+      operationId: get_preferences_preferences_get
       responses:
         '200':
           description: Your preferences.
@@ -504,10 +501,10 @@ paths:
           see your profile.
         - **`filters`**: whose profiles you are shown, the same way, for a prompt the server allows it on (`filter`).
 
-        A rule may only use a prompt you have answered yourself (`choices` in `PATCH /me/profile`), and a 422 saves nothing.
+        A rule may only use a prompt you have answered yourself (`choices` in `PATCH /profiles/me`), and a 422 saves nothing.
         **They are mutual**: if you hide from a group, that group is hidden from you too, and people you filter out can't see
         you either.
-      operationId: put_preferences_me_preferences_put
+      operationId: put_preferences_preferences_put
       requestBody:
         content:
           application/json:
@@ -525,7 +522,7 @@ paths:
           description: A rule uses a prompt the server doesn't allow it on, or one you haven't answered.
       security:
       - HTTPBearer: []
-  /me/photos:
+  /photos:
     post:
       tags:
       - profile
@@ -543,12 +540,12 @@ paths:
 
         Photos are shown in the order they were added, and the first is the one shown on a card. The answer has the photo's `id`,
         which is what `GET /photos/{photo_id}` takes.
-      operationId: upload_photo_me_photos_post
+      operationId: upload_photo_photos_post
       requestBody:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Body_upload_photo_me_photos_post'
+              $ref: '#/components/schemas/Body_upload_photo_photos_post'
         required: true
       responses:
         '201':
@@ -565,7 +562,7 @@ paths:
           description: The server doesn't use photos, or you have the most it allows.
       security:
       - HTTPBearer: []
-  /me/photos/{photo_id}:
+  /photos/{photo_id}:
     delete:
       tags:
       - profile
@@ -574,14 +571,14 @@ paths:
         Deletes one of your own photos, for good. If that leaves you with fewer photos than the server requires, the server
         pauses you (`GET /discovery`) until you add another and resume. A photo that isn't yours is a 404, the same as one that
         doesn't exist.
-      operationId: delete_photo_me_photos__photo_id__delete
+      operationId: delete_photo_photos__photo_id__delete
       security:
       - HTTPBearer: []
       parameters:
       - name: photo_id
         in: path
         required: true
-        description: The `id` of one of your photos (from `GET /me`).
+        description: The `id` of one of your photos (from `GET /profiles/me`).
         schema:
           type: string
           title: Photo Id
@@ -596,7 +593,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /photos/{photo_id}:
     get:
       tags:
       - profile
@@ -614,7 +610,7 @@ paths:
       - name: photo_id
         in: path
         required: true
-        description: The `id` of a photo, from a profile or from `GET /me`.
+        description: The `id` of a photo, from a profile or from `GET /profiles/me`.
         schema:
           type: string
           title: Photo Id
@@ -629,16 +625,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /me/selfie-pose/challenge:
+  /selfie-pose/challenge:
     post:
       tags:
       - profile
       summary: Be given a pose to hold
       description: >-
         The server picks a pose at random and starts the clock: record `seconds` of video of yourself holding it, and have
-        it uploaded (`POST /me/selfie-pose`) before `expires_at`. Asking again while it hasn't expired returns the same pose,
+        it uploaded (`POST /selfie-pose`) before `expires_at`. Asking again while it hasn't expired returns the same pose,
         so asking is no way to draw another; after it expires you are given a new one. The pose is never in `GET /config`.
-      operationId: selfie_pose_challenge_me_selfie_pose_challenge_post
+      operationId: selfie_pose_challenge_selfie_pose_challenge_post
       responses:
         '200':
           description: Successful Response
@@ -652,7 +648,7 @@ paths:
           description: The server doesn't use selfie-pose videos.
       security:
       - HTTPBearer: []
-  /me/selfie-pose:
+  /selfie-pose:
     post:
       tags:
       - profile
@@ -663,12 +659,12 @@ paths:
         and what is stored with it is the pose the server gave, not anything you send. The server doesn't check the pose;
         everyone who can see your profile sees both. Location, device and date metadata is removed first. If the file says
         how long it is, that has to be within a second of `profile.selfie_pose.seconds`.
-      operationId: upload_selfie_pose_me_selfie_pose_post
+      operationId: upload_selfie_pose_selfie_pose_post
       requestBody:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Body_upload_selfie_pose_me_selfie_pose_post'
+              $ref: '#/components/schemas/Body_upload_selfie_pose_selfie_pose_post'
         required: true
       responses:
         '201':
@@ -678,7 +674,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SelfiePose'
         '409':
-          description: '`selfie_pose_set` (you already have one), `pose_not_requested` (ask first with `POST /me/selfie-pose/challenge`)
+          description: '`selfie_pose_set` (you already have one), `pose_not_requested` (ask first with `POST /selfie-pose/challenge`)
             or `pose_expired` (ask again: you''re given a new pose).'
         '413':
           description: Larger than the server's limit.
@@ -688,7 +684,7 @@ paths:
           description: The server doesn't use selfie-pose videos, or the video isn't about the length asked.
       security:
       - HTTPBearer: []
-  /selfie-poses/{profile_id}:
+  /selfie-pose/{profile_id}:
     get:
       tags:
       - profile
@@ -699,7 +695,7 @@ paths:
         id of the profile it belongs to. You can fetch your own, and the video of a profile you can read (`GET /profiles/{profile_id}`),
         under the same rules as photos. Anything else is a 404, the same as a video that doesn't exist. The answer may be cached
         privately for an hour.
-      operationId: get_selfie_pose_selfie_poses__profile_id__get
+      operationId: get_selfie_pose_selfie_pose__profile_id__get
       security:
       - HTTPBearer: []
       parameters:
@@ -1203,7 +1199,7 @@ paths:
       - admin
       summary: Delete an account
       description: >-
-        Deletes an account and everything about it, as if the person had deleted it themselves (`POST /me/deletion`): profile,
+        Deletes an account and everything about it, as if the person had deleted it themselves (`POST /accounts/delete`): profile,
         photos, selfie-pose video, reactions, matches, sessions and email address. **It can't be undone**, and the person is
         not emailed, so a suspension is the way to tell someone why. Recorded in the audit log without saying whose account it
         was. An unknown id is a 404.
@@ -1569,7 +1565,7 @@ components:
       - ok
       title: AuditEntry
       description: One admin action. Never says who it was about.
-    Body_upload_photo_me_photos_post:
+    Body_upload_photo_photos_post:
       properties:
         file:
           type: string
@@ -1580,8 +1576,8 @@ components:
       type: object
       required:
       - file
-      title: Body_upload_photo_me_photos_post
-    Body_upload_selfie_pose_me_selfie_pose_post:
+      title: Body_upload_photo_photos_post
+    Body_upload_selfie_pose_selfie_pose_post:
       properties:
         file:
           type: string
@@ -1592,7 +1588,7 @@ components:
       type: object
       required:
       - file
-      title: Body_upload_selfie_pose_me_selfie_pose_post
+      title: Body_upload_selfie_pose_selfie_pose_post
     Choice:
       properties:
         prompt_id:
@@ -2346,7 +2342,7 @@ components:
           - type: 'null'
           title: Name
           description: >-
-            Their name. It is set once and never changes. Null only on your own profile (`GET /me`), before you have chosen one.
+            Their name. It is set once and never changes. Null only on your own profile (`GET /profiles/me`), before you have chosen one.
         description:
           type: string
           title: Description
@@ -2389,8 +2385,8 @@ components:
       title: Profile
       description: >-
         A profile: what anyone who can see it sees, from `GET /profiles/{profile_id}`, and what you see of your own, from
-        `GET /me`. They are the same object. Social links are not here (they come only with a match, on `GET /matches`, and
-        are yours at `GET /me/socials`), and neither are your preferences (`GET /me/preferences`).
+        `GET /profiles/me`. They are the same object. Social links are not here (they come only with a match, on `GET /matches`, and
+        are yours at `GET /socials`), and neither are your preferences (`GET /preferences`).
     RateLimitStats:
       properties:
         tripped_7d:
@@ -2508,7 +2504,7 @@ components:
       description: |-
         A short video of a person holding a pose the server picked at random when they asked, and that pose. The server
         never checks the video against the pose: it is shown to everyone who can see the profile, and they judge. The video
-        itself is at `GET /selfie-poses/{profile_id}`, with the id of the profile it belongs to.
+        itself is at `GET /selfie-pose/{profile_id}`, with the id of the profile it belongs to.
     SelfiePoseChallenge:
       properties:
         pose:
