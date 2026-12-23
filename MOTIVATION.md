@@ -21,7 +21,7 @@ My story has a happy ending, but it came at a cost. Many have endured worse on d
 * Depression and loneliness
 * Sting of rejection
 
-A lot of these issues are because other people are dicks. I know that tech cannot solve the "people-being-dicks" problem.
+A lot of these issues are because other people are dicks. I know that tech cannot perfectly solve the "people-being-dicks" problem.
 
 Some of these problems are because of the for-profit nature of popular dating apps.
 
