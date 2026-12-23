@@ -3,7 +3,7 @@
 
 Heart is an API for online dating that encourage fairness, transparency, honesty, safety and true connection.
 
-The API is very rudimentary. **Contributions are welcome!**
+The API is very rudimentary. **Please help make it better! Contributions are welcome!**
 
 In a nutshell, here's how it works:
 1. People host servers in their city implementing the Heart API.
