@@ -28,6 +28,7 @@ And other features that I'm looking into:
 * E2EE chats between people after matching
 * Location-based features (map views)
 * Statistics about profiles (# times edited, last edit date)
+* Passwords to join servers: can rotate and be shared out-of-band to discourage spam accounts
 
 Curious about the technical spec? [Read it here!](https://xbhatnag.github.io/heart-api/reference/)
 
