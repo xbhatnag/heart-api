@@ -21,6 +21,7 @@ Here's some features that I personally like:
 * **Photos not required**: it is possible to create text-only dating servers that don't allow photos
 * **Selfie-poses**: servers can require a person to record a selfie holding a randomly-chosen pose. The video is attached to the person's profile, giving others on the server an additional validation mechanism. This can make it easier to identify fake profiles and misleading photos.
 * **Upfront declarations**: servers publish their rules, terms of service, privacy policy and statistics, accessible without a login. People can look at all the information and decide whether they want to join.
+* **Custom clients**: Ideally, there would be many dating clients that work with all the dating servers. You could choose a client that shows photos last (or not at all). You could choose a client that allows you to swipe. You could choose a client that shows your dating pool in a grid. You could date from a CLI on the terminal, if you want.
 
 And other features that I'm looking into:
 * Stronger moderation abilities: reporting, manual profile verification, forced breaks
