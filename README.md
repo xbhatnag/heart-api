@@ -12,23 +12,14 @@ In a nutshell, here's how it works:
 
 Servers can choose to implement their own custom rulesets for how they want the dating experience to work. Similarly, users can choose whichever client works for them best, regardless of the server they are connecting to.
 
+Here's some features that I personally like:
+* Expressive server-definable prompts: servers can define their own open-ended text questions and multiple-choice questions for people to fill out
+* Transparency statistics: servers publish anonymized statistics about dating behavior on their server, accessible without a login
+* Taking breaks: people can take breaks and stop their profile from being shown to others for as long as they like
+* Upfront declarations: servers publish their rules, terms of service, privacy policy and statistics, accessible without a login. People can look at all the information and decide whether they want to join.
+
+Curious about the technical spec? [Read it here!](https://xbhatnag.github.io/heart-api/reference/)
+
 You can read more about the [motivation for this API](https://github.com/xbhatnag/heart-api/blob/main/MOTIVATION.md).
 
-# Implementations
-
-Server Implementations:
-* [heart-server](https://github.com/xbhatnag/heart-server)
-  * Written in Python
-  * Supports the latest API version
-
-Client Implementations:
-* [heart-web](https://github.com/xbhatnag/heart-web)
-  * Written in TypeScript
-  * Supports the latest API version
-  * Can be served by `heart-server`
-* [heart-cli](https://github.com/xbhatnag/heart-cli)
-  * Written in Python
-  * Supports the latest API version
-
-# Contributions
-The Heart API is pretty basic. I'm working on adding more features. Contributions are welcome!
+**Contributions are welcome!**
