@@ -31,6 +31,6 @@ MatchGroup (which owns Tinder and Hinge) publicly stated the following in their 
 
 Clearly, dating apps are trying to "retain" you as a customer, so that they can tempt you into paying money to find love. They are not above trying every sneaky trick in the book to do this. It's disgusting.
 
-I believe we - that is you, me and anybody who cares - can make better paradigms and features for online dating, out here in the open, with good intentions.
+I believe that we - that is you, me and anybody who cares - can make better paradigms and features for online dating, out here in the open, with good intentions.
 
 I encourage folks to propose new ideas for online dating that challenge the status quo. That is the motivation for this API.
