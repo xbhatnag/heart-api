@@ -13,7 +13,7 @@ In a nutshell, here's how it works:
 Servers can choose to implement their own custom rulesets for how they want the dating experience to work. Similarly, users can choose whichever client works for them best, regardless of the server they are connecting to.
 
 Here's some features that I personally like:
-* **Expressive server-definable prompts**: servers can define their own open-ended text questions and multiple-choice questions for people to fill out
+* **Server-definable prompts**: servers can define their own open-ended text questions and multiple-choice questions for people to fill out
 * **Transparency statistics**: servers publish anonymized statistics about dating behavior on their server, accessible without a login
 * **Taking breaks**: people can take breaks and stop their profile from being shown to others for as long as they like
 * **Selfie-poses**: servers can require a person to record a selfie holding a randomly-chosen pose. The video is attached to the person's profile, giving others on the server an additional validation mechanism. This can make it easier to identify fake profiles and misleading photos.
