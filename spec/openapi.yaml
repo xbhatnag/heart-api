@@ -35,7 +35,7 @@ paths:
   /legal/{document}:
     get:
       tags:
-      - Legal
+      - Configuration
       summary: Get the active version of a legal document
       description: |
         Retrieves the version of the legal document that is **in effect as of today** on this server.
@@ -77,7 +77,7 @@ paths:
   /legal/{document}/{effective_date}:
     get:
       tags:
-      - Legal
+      - Configuration
       summary: Get a specific version of a legal document
       description: |
         Retrieves a specific version of a legal document, identified by its `effective_date` on this server.
@@ -208,7 +208,7 @@ paths:
   /sessions:
     post:
       tags:
-      - sessions
+      - Account Management
       summary: Login
       description: |
         Exchange an email address and a password for a session token. Send it as `Authorization: Bearer <token>` on every request.
@@ -239,7 +239,7 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
     delete:
       tags:
-      - sessions
+      - Account Management
       summary: Logout everywhere
       description: >-
         Immdiately invalidates all sessions of this account, on every device, including the one making the request.
@@ -252,7 +252,7 @@ paths:
   /sessions/current:
     delete:
       tags:
-      - sessions
+      - Account Management
       summary: Logout from this session
       description: >-
         Immediately ends this session, invalidating the token.
@@ -376,11 +376,12 @@ paths:
   /profiles/me:
     get:
       tags:
-      - profile
+      - Dating
       summary: See your profile
       description: |
-        Your own profile, exactly as other people see it: the same as `GET /profiles/{profile_id}` with your own id. `me` is
-        reserved for this: it is never the id of a profile.
+        Retrieve your own profile, exactly as other people would see it.
+        
+        This is equivalent to `GET /profiles/{your_profile_id}`.
       operationId: get_me_profiles_me_get
       responses:
         '200':
@@ -393,8 +394,8 @@ paths:
       - HTTPBearer: []
     patch:
       tags:
-      - profile
-      summary: Setup/Update your profile
+      - Dating
+      summary: Setup/update your profile
       description: |
         Update your profile or set it up for the first time, according to the server's rules (see `GET /config`).
       operationId: patch_profile_profiles_me_patch
@@ -420,10 +421,10 @@ paths:
   /socials:
     get:
       tags:
-      - profile
-      summary: List your socials
+      - Dating
+      summary: Get your socials
       description: |
-        Retrieves socials (handles and platforms) associated with your profile.
+        Retrieves all socials (platforms and handles) associated with your profile.
         People who have matched with you can reach out to you on these platforms.
         **This information is only shown to people who match with you.**
       operationId: get_socials_socials_get
@@ -441,11 +442,11 @@ paths:
       - HTTPBearer: []
     put:
       tags:
-      - profile
-      summary: Replace all your socials
+      - Dating
+      summary: Change your socials
       description: |
         Replaces all your socials. Servers require **at least one** social to be set for
-        for the platforms that they allow (see `GET /config`).
+        for the platforms they allow (see `GET /config`).
       operationId: put_socials_socials_put
       requestBody:
         content:
@@ -474,15 +475,19 @@ paths:
   /preferences:
     get:
       tags:
-      - profile
+      - Dating
       summary: See your preferences
       description: |
-        Who may see you and whose profiles you are shown. They are **private**: nobody else ever sees them, and they are not
-        part of your profile. Both are empty (no rule) until you set them.
+        Retrieve your dating preferences: who sees your profile and what profiles you want to see.
+
+        Preferences are based on server prompts (see `GET /config`). You can only set a preference
+        for a prompt you have answered.
+
+        This information is private. It is not shown to other users on the server.
       operationId: get_preferences_preferences_get
       responses:
         '200':
-          description: Your preferences.
+          description: Your preferences
           content:
             application/json:
               schema:
@@ -491,19 +496,12 @@ paths:
       - HTTPBearer: []
     put:
       tags:
-      - profile
-      summary: Set your preferences
+      - Dating
+      summary: Update your preferences
       description: |
-        Replaces both of your preferences with the ones you send; one you leave out is cleared. An empty list means no rule.
-        You don't need a profile to set them.
+        Updates your dating preferences: who sees your profile and what profiles you want to see.
 
-        - **`shown_to`**: who may see you. For a prompt the server allows that use for (`show_to`), the values whose owners may
-          see your profile.
-        - **`filters`**: whose profiles you are shown, the same way, for a prompt the server allows it on (`filter`).
-
-        A rule may only use a prompt you have answered yourself (`choices` in `PATCH /profiles/me`), and a 422 saves nothing.
-        **They are mutual**: if you hide from a group, that group is hidden from you too, and people you filter out can't see
-        you either.
+        These preferences depend on the server configuration (see `GET /config`).
       operationId: put_preferences_preferences_put
       requestBody:
         content:
@@ -513,33 +511,24 @@ paths:
         required: true
       responses:
         '200':
-          description: Your preferences, as saved.
+          description: Your preferences
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Preferences'
         '422':
-          description: A rule uses a prompt the server doesn't allow it on, or one you haven't answered.
+          description: Server doesn't allow this prompt to be used as a preference, or you haven't answered this prompt yourself.
       security:
       - HTTPBearer: []
   /photos:
     post:
       tags:
-      - profile
-      summary: Add a photo
+      - Dating
+      summary: Add a photo to your profile
       description: |
-        Adds a photo to your profile, as a multipart upload with the image in the `file` field. The server may require some
-        (`profile.photos.min` in `GET /config`) before you can resume discovery.
-
-        - **The type** is recognised from the bytes, never from the type the client claims: JPEG, PNG or WebP. Anything else,
-          or a damaged image, is a 415.
-        - **Metadata is removed** before the photo is stored: EXIF (including location and device details), XMP and comments. The
-          picture itself is not re-encoded, so its quality is untouched.
-        - **Limits** come from `GET /config` (`profile.photos`): a file larger than `max_megabytes` is a 413, and more than `max`
-          photos is a 422. A `max` of 0 is a server that doesn't use photos: every upload is a 422.
-
-        Photos are shown in the order they were added, and the first is the one shown on a card. The answer has the photo's `id`,
-        which is what `GET /photos/{photo_id}` takes.
+        The photo is added at the end of your profile's photo list.
+        
+        The server (and optionally the client) must strip all metadata from the image.
       operationId: upload_photo_photos_post
       requestBody:
         content:
@@ -549,28 +538,28 @@ paths:
         required: true
       responses:
         '201':
-          description: Successful Response
+          description: Photo added to profile
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Photo'
         '413':
-          description: Larger than the server's limit.
+          description: Photo is too large
         '415':
-          description: Not a JPEG, PNG or WebP.
+          description: Photo format is unsupported
         '422':
-          description: The server doesn't use photos, or you have the most it allows.
+          description: The server does not allow more photos, per its rules.
       security:
       - HTTPBearer: []
   /photos/{photo_id}:
     delete:
       tags:
-      - profile
-      summary: Delete one of your photos
+      - Dating
+      summary: Delete a photo 
       description: >-
-        Deletes one of your own photos, for good. If that leaves you with fewer photos than the server requires, the server
-        pauses you (`GET /discovery`) until you add another and resume. A photo that isn't yours is a 404, the same as one that
-        doesn't exist.
+        Delete a photo from your profile permanently.
+
+        If the deletion results in your profile violating server rules, discovery of your profile will be automatically paused.
       operationId: delete_photo_photos__photo_id__delete
       security:
       - HTTPBearer: []
@@ -584,9 +573,9 @@ paths:
           title: Photo Id
       responses:
         '204':
-          description: Successful Response
+          description: Photo deleted
         '404':
-          description: You have no such photo.
+          description: No such photo
         '422':
           description: Validation Error
           content:
@@ -595,14 +584,16 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
     get:
       tags:
-      - profile
-      summary: Fetch a photo
+      - Dating
+      summary: Get a photo
       description: >-
-        The image itself (not JSON), with its own content type: `image/jpeg`, `image/png` or `image/webp`. It needs the
-        `Authorization` header, so a client can't point an `<img src>` straight at it: fetch it with the token and show it from
-        the bytes. You can fetch your own photos, and those on a profile you can read (`GET /profiles/{profile_id}`). Anything
-        else is a 404, the same as a photo that doesn't exist, so this can't be used to find out who is on the server. The
-        answer may be cached privately for an hour.
+        Retrieve a photo you have access to. This can be:
+
+        * a photo of you
+        * a photo of someone in your dating pool
+        * a photo of someone you reacted to
+        * a photo of an admirer
+        * a photo of a match
       operationId: get_photo_photos__photo_id__get
       security:
       - HTTPBearer: []
@@ -613,12 +604,12 @@ paths:
         description: The `id` of a photo, from a profile or from `GET /profiles/me`.
         schema:
           type: string
-          title: Photo Id
+          title: ID of Photo
       responses:
         '200':
-          description: Successful Response
+          description: Photo retrieved
         '404':
-          description: No such photo, or you can't see its owner.
+          description: No such photo, or you don't have permission
         '422':
           description: Validation Error
           content:
@@ -628,37 +619,36 @@ paths:
   /selfie-pose/challenge:
     post:
       tags:
-      - profile
-      summary: Be given a pose to hold
+      - Dating
+      summary: Get a new selfie-pose challenge
       description: >-
-        The server picks a pose at random and starts the clock: record `seconds` of video of yourself holding it, and have
-        it uploaded (`POST /selfie-pose`) before `expires_at`. Asking again while it hasn't expired returns the same pose,
-        so asking is no way to draw another; after it expires you are given a new one. The pose is never in `GET /config`.
+        Retrieves a random selfie-pose challenge from the server and links it to your account.
+        Server expects a selfie video of the user matching the pose to be uploaded via `POST /selfie-pose`
+        within the allotted time.
       operationId: selfie_pose_challenge_selfie_pose_challenge_post
       responses:
         '200':
-          description: Successful Response
+          description: Challenge set
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SelfiePoseChallenge'
         '409':
-          description: You already have a selfie-pose video, and it can't be replaced (`selfie_pose_set`).
+          description: Your profile already has a selfie-pose video
         '422':
-          description: The server doesn't use selfie-pose videos.
+          description: The server doesn't support selfie-pose videos
       security:
       - HTTPBearer: []
   /selfie-pose:
     post:
       tags:
-      - profile
-      summary: Upload your selfie-pose video
+      - Dating
+      summary: Upload the selfie-pose video
       description: >-
-        MP4, QuickTime or WebM, recognised from the bytes: the video you made holding the pose you were given, uploaded before
-        it expired. **It is final**: one per account, it can't be replaced or deleted (only deleting the account removes it),
-        and what is stored with it is the pose the server gave, not anything you send. The server doesn't check the pose;
-        everyone who can see your profile sees both. Location, device and date metadata is removed first. If the file says
-        how long it is, that has to be within a second of `profile.selfie_pose.seconds`.
+        Upload a selfie video matching the challenge supplied by the server. The video, once uploaded,
+        cannot be removed from your profile or modified.
+
+        The server (and optionally the client) must strip all metadata from the video.
       operationId: upload_selfie_pose_selfie_pose_post
       requestBody:
         content:
@@ -668,33 +658,34 @@ paths:
         required: true
       responses:
         '201':
-          description: Successful Response
+          description: Video accepted
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SelfiePose'
         '409':
-          description: '`selfie_pose_set` (you already have one), `pose_not_requested` (ask first with `POST /selfie-pose/challenge`)
-            or `pose_expired` (ask again: you''re given a new pose).'
+          description: Video was already uploaded, challenge was not set, or pose has expired
         '413':
-          description: Larger than the server's limit.
+          description: Video too large
         '415':
-          description: Not an MP4, QuickTime or WebM video, or damaged.
+          description: Video format unsupported
         '422':
-          description: The server doesn't use selfie-pose videos, or the video isn't about the length asked.
+          description: Video too long or too short
       security:
       - HTTPBearer: []
   /selfie-pose/{profile_id}:
     get:
       tags:
-      - profile
-      summary: Fetch a selfie-pose video
+      - Dating
+      summary: Get a selfie-pose video
       description: >-
-        The selfie-pose video itself (not JSON), with its own content type: `video/mp4`, `video/quicktime` or `video/webm`. It
-        needs the `Authorization` header, so a client fetches it with the token and plays it from the bytes. `profile_id` is the
-        id of the profile it belongs to. You can fetch your own, and the video of a profile you can read (`GET /profiles/{profile_id}`),
-        under the same rules as photos. Anything else is a 404, the same as a video that doesn't exist. The answer may be cached
-        privately for an hour.
+        Retrieve a selfie-pose video you have access to. This can be:
+
+        * your selfie-pose video
+        * the selfie-pose video of someone in your dating pool
+        * the selfie-pose video of someone you reacted to
+        * the selfie-pose video of an admirer
+        * the selfie-pose video of a match
       operationId: get_selfie_pose_selfie_pose__profile_id__get
       security:
       - HTTPBearer: []
@@ -702,15 +693,15 @@ paths:
       - name: profile_id
         in: path
         required: true
-        description: The `id` of the profile whose video this is (it is the same as the account's id).
+        description: The Profile ID whose selfie-pose video you want to retrieve
         schema:
           type: string
-          title: Profile Id
+          title: Profile ID
       responses:
         '200':
-          description: Successful Response
+          description: Video retrieved
         '404':
-          description: No such video, or you can't see its owner.
+          description: No such video, or you don't have permission.
         '422':
           description: Validation Error
           content:
@@ -720,18 +711,16 @@ paths:
   /profiles/{profile_id}:
     get:
       tags:
-      - discovery
-      summary: Read someone's profile
+      - Dating
+      summary: Get someone's dating profile
       description: >-
-        What anyone browsing sees of a profile (see `Profile`). Every list in the API names people by `profile_id` only
-        (`GET /dating-pool`, `GET /admirers`, `GET /matches`), and this is how a client reads who they are. Their social
-        links are not here: they come with a match, on `GET /matches`.
+        Retrieve a dating profile you have access to. This can be:
 
-        You can read your own profile, and the profile of someone who is in your dating pool, someone who has reacted to you
-        (an admirer), someone you have reacted to, and someone you have matched with. Anything else is a 404, the same as a
-        profile that doesn't exist, so this can't be used to find out who is on the server or to look at more people than
-        your dating pool gives you. Someone can also stop being readable between the list and this request (they hid you,
-        paused, were suspended or deleted their account): a client treats a 404 as that person having left.
+        * your profile
+        * the profile of someone in your dating pool
+        * the profile of someone you reacted to
+        * the profile of an admirer
+        * the profile of a match
       operationId: get_profile_profiles__profile_id__get
       security:
       - HTTPBearer: []
@@ -739,19 +728,19 @@ paths:
       - name: profile_id
         in: path
         required: true
-        description: The `id` of a profile, from `GET /dating-pool`, `GET /admirers` or `GET /matches`. It is the same as the account's id.
+        description: The ID of the profile you wish to access
         schema:
           type: string
-          title: Profile Id
+          title: Profile ID
       responses:
         '200':
-          description: Successful Response
+          description: Profile retrieved
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Profile'
         '404':
-          description: No such profile, or you can't see it.
+          description: No such profile, or you don't have permission.
         '422':
           description: Validation Error
           content:
@@ -761,19 +750,14 @@ paths:
   /discovery:
     get:
       tags:
-      - discovery
-      summary: Whether you are in discovery
+      - Dating
+      summary: Get your discovery state
       description: >-
-        In discovery means other people can find you in their dating pools and you have one of your own. **Every account starts
-        paused**, and so does anyone whose profile stops meeting the server's rules: the server checks when it starts (its
-        rules may have changed) and when a photo is deleted. Nothing resumes you: once the profile is complete you do it yourself
-        (`POST /discovery/resume`). If you paused yourself you also can't resume before `resume_at` (the server's
-        `profile.pause.min_hours` after you paused); being paused by the server has no minimum, so `resume_at` is null. Your
-        admirers and your matches carry on while you are paused.
+        Your discovery state determines whether your profile appears in dating pools.
       operationId: get_discovery
       responses:
         '200':
-          description: Where you stand.
+          description: Discovery state retrieved
           content:
             application/json:
               schema:
@@ -783,18 +767,16 @@ paths:
   /discovery/pause:
     post:
       tags:
-      - discovery
-      summary: Take a break from discovery
+      - Dating
+      summary: Become undiscoverable
       description: >-
-        You are removed from every dating pool you are in, at once, and **returning does not put you back in them**: a place
-        that is dropped is never refilled, so you can only turn up in pools drawn after you come back. You have no dating pool of
-        your own (`403 paused`) and can react only to someone who has already reacted to you. Your profile, your admirers and your
-        matches are untouched. You can't resume before the server's minimum break (`profile.pause.min_hours` in `GET /config`).
-        Pausing when you are paused already changes nothing, and does not start a minimum break for someone the server paused.
+        * Removes your profile from all dating pools
+        * Prevents your profile from being added to future dating pools
+        * Disables your dating pool, but does not clear it
       operationId: pause_discovery
       responses:
         '200':
-          description: Where you stand now.
+          description: Discovery paused
           content:
             application/json:
               schema:
@@ -804,90 +786,78 @@ paths:
   /discovery/resume:
     post:
       tags:
-      - discovery
-      summary: Come back to discovery
+      - Dating
+      summary: Become discoverable
       description: >-
-        Possible once the profile meets everything the server requires now. If it doesn't, the answer is a 409 `incomplete`
-        whose `missing` lists the parts that fall short, using these names: `name` (none chosen yet), `description`, `socials`,
-        `choices`, `answers`, `photos` and `selfie_pose`. The same checks that refuse a write refuse a resume, so what
-        `missing` names is what to change. If you paused yourself you must also wait out the minimum break: a 409
-        `pause_active` with `resume_at`. Resuming when you aren't paused changes nothing.
+        Allows your profile to show up in dating pools and re-enables your
+        dating pool.
+        
+        This operation will fail if the `Discovery.resume_at` time limit has not
+        passed. It may also fail if the profile does not meet server rules.
       operationId: resume_discovery
       responses:
         '200':
-          description: Where you stand now.
+          description: Discovery resumed
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Discovery'
         '409':
-          description: >-
-            The profile is incomplete (`incomplete`, with `missing`), or the minimum break hasn't passed (`pause_active`, with
-            `resume_at`).
+          description: The profile does not meet server rules, or the resume time limit has not passed.
       security:
       - HTTPBearer: []
   /dating-pool:
     get:
       tags:
-      - discovery
-      summary: People you haven't decided on
+      - Dating
+      summary: Get your dating pool
       description: >-
-        Your dating pool, as a list of profile ids: read each with `GET /profiles/{profile_id}`. It has up to `dating_pool.size` people (set by the server; there is no way to ask for more or fewer), drawn
-        at random. It is stable: every request returns the same people in the same order, on any device, until you have decided
-        on every one of them by reacting (`POST /react`) or hiding (`POST /hide`). Only then does the next request draw the next
-        dating pool: there is no way to ask for it early. People who drop out on their own (they hid you, were suspended or deleted, or
-        a choice rule now keeps you apart) free their place and count as decided. So do people who pause (`POST /discovery/pause`)
-        or whom the server pauses: they leave every pool at once and are not put back when they return. While you are paused
-        you have no dating pool (`403 paused`). An empty list means nobody is available. Hidden pairs, people you already reacted to, people who have reacted to you (they are your admirers: see `GET /admirers`),
-        and people the choice rules keep apart are never in a dating pool.
+        List profiles in your dating pool. The size of your dating pool is determined by the server (see `GET /config`).
+        Your dating pool is stable and does not refresh until you make decisions about every profile in the pool (see
+        `POST /react` and `POST /hide`).
       operationId: get_dating_pool_dating_pool_get
       responses:
         '200':
-          description: Successful Response
+          description: Dating pool retrieved
           content:
             application/json:
               schema:
                 items:
                   type: string
                 type: array
-                title: Response Get Dating Pool Dating Pool Get
-                description: The `id` of each person in your dating pool, in a stable order.
+                title: List of profile IDs
+                description: The IDs of all profiles in your current dating pool.
         '403':
           description: >-
-            You are paused (`paused`, with `resume_at` if you paused yourself). See `GET /discovery`.
+            Discovery is paused (see `GET /discovery`)
       security:
       - HTTPBearer: []
   /admirers:
     get:
       tags:
-      - discovery
-      summary: People who have reacted to you and whom you haven't decided on
+      - Dating
+      summary: List your admirers
       description: >-
-        Your admirers, by profile id (read each with `GET /profiles/{profile_id}`), with the emoji each sent you. It works like the dating pool: a batch of up to `admirers.size` people (its
-        own setting, not `dating_pool.size`), drawn at random from everyone who has reacted to you and whom you haven't decided on.
-        It is stable: every request returns the same people in the same order, on any device, until you have decided on every
-        one of them by reacting back (`POST /react`, which is a match) or hiding (`POST /hide`). Only then does the next request
-        draw a new random batch, so other admirers wait until the batch is cleared. People who drop out on their own (they
-        hid you, were suspended or deleted, or a choice rule now keeps you apart) free their place and count as decided. An
-        empty list means nobody is waiting. Someone who has reacted to you is shown here and not in your dating pool. Pausing
-        changes nothing here, for you or for the people who reacted to you.
+        List admirers: people who have reacted to your profile. The number of admirers visible to you is determined by the server (see `GET /config`).
+        Your list of admirers is stable and does not refresh until you make decisions about every profile in the list.
+        Reacting to an admirer will create a match, revealing each other's socials.
       operationId: get_admirers_admirers_get
       responses:
         '200':
-          description: Successful Response
+          description: Admirers retrieved
           content:
             application/json:
               schema:
                 items:
                   $ref: '#/components/schemas/Admirer'
                 type: array
-                title: Response Get Admirers Admirers Get
+                title: List of admirers
       security:
       - HTTPBearer: []
   /react:
     post:
       tags:
-      - discovery
+      - Dating
       summary: React to someone, with an emoji
       description: >-
         Every reaction is an emoji, and the client chooses it: any single emoji will do, and a reaction without one is refused.
@@ -925,7 +895,7 @@ paths:
   /matches:
     get:
       tags:
-      - discovery
+      - Dating
       summary: People you matched with, newest first
       description: |
         Everyone you have matched with, newest first. A match is made when two people have each reacted to the other
@@ -953,7 +923,7 @@ paths:
   /hide:
     post:
       tags:
-      - discovery
+      - Dating
       summary: Hide someone, and be hidden from them, for good
       description: >-
         One action for passing, unmatching and blocking: they all mean never, for both of you. It ends the match if there
@@ -983,7 +953,7 @@ paths:
   /transparency:
     get:
       tags:
-      - server
+      - Configuration
       summary: Statistics about the whole server
       description: |
         Public statistics about the whole server, for people deciding whether to trust it or join it. **It needs no login.** A
@@ -1011,8 +981,8 @@ paths:
   /admin/sessions:
     post:
       tags:
-      - admin
-      summary: Log in as the admin
+      - Administration
+      summary: Log in as an administrator
       description: |
         Logs in as the admin, and returns a token for the `/admin/*` routes. **The admin is not an account**: it is a single
         password, which whoever runs the server sets on the server itself. The token works only on `/admin/*`, and an
@@ -1046,7 +1016,7 @@ paths:
   /admin/sessions/current:
     delete:
       tags:
-      - admin
+      - Administration
       summary: Log out as the admin
       description: >-
         Ends this admin session, so its token stops working. Other admin sessions are not affected; changing the admin password
@@ -1060,7 +1030,7 @@ paths:
   /admin/accounts:
     get:
       tags:
-      - admin
+      - Administration
       summary: Find an account by its email address or a profile id
       description: |
         Finds one account, to act on a complaint. Give **exactly one** of `email` and `profile_id` (a profile's id is its
@@ -1112,7 +1082,7 @@ paths:
   /admin/accounts/{account_id}/suspension:
     post:
       tags:
-      - admin
+      - Administration
       summary: Suspend an account
       description: |
         Suspends an account, with a `note` (1 to 500 characters) saying why.
@@ -1161,7 +1131,7 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
     delete:
       tags:
-      - admin
+      - Administration
       summary: Lift a suspension
       description: >-
         Lifts a suspension. The person can log in again and everything is as it was: their profile, matches and reactions were
@@ -1196,7 +1166,7 @@ paths:
   /admin/accounts/{account_id}:
     delete:
       tags:
-      - admin
+      - Administration
       summary: Delete an account
       description: >-
         Deletes an account and everything about it, as if the person had deleted it themselves (`POST /accounts/delete`): profile,
@@ -1228,7 +1198,7 @@ paths:
   /admin/audit:
     get:
       tags:
-      - admin
+      - Administration
       summary: What the admin has done, newest first
       description: |
         The record of what the admin has done, newest first, so that the people on a server can see how its admin uses their
@@ -1572,7 +1542,7 @@ components:
           format: binary
           contentMediaType: application/octet-stream
           title: File
-          description: "The image: JPEG, PNG or WebP, recognised from its bytes, not from the type the client claims."
+          description: "The photo to add to the profile"
       type: object
       required:
       - file
@@ -2004,27 +1974,30 @@ components:
       properties:
         paused:
           type: boolean
-          title: Paused
+          title: Is discovery paused?
           description: >-
-            True when you are not in discovery. Every account starts paused, and the server pauses anyone whose profile no
-            longer meets its rules. Either way you resume yourself, once the profile is complete. Your admirers and matches
-            carry on while you are paused.
+            True if your profile is not discoverable. This means that your profile is not visible in dating pools
+            and you cannot access your dating pool.
+            
+            Discovery may be paused because:
+
+            * your profile is incomplete/invalid
+            * you intentionally paused it (see `POST /discovery/pause`)
         resume_at:
           anyOf:
           - type: string
             format: date-time
           - type: 'null'
-          title: Resume At
+          title: When can discovery be resumed?
           description: >-
-            Only when you paused yourself: the earliest moment you may resume (`profile.pause.min_hours` after you paused).
-            Null if you are not paused, or the server paused you: that has no minimum.
+            Discovery cannot be resumed until this time. Configured by the server (see `GET /config`).
       additionalProperties: false
       type: object
       required:
       - paused
       - resume_at
       title: Discovery
-      description: "Whether you are in discovery: found in other people's dating pools, with a dating pool of your own."
+      description: "The discovery state of your profile. Determines if your profile shows up in dating pools."
     Preferences:
       properties:
         shown_to:
@@ -2054,19 +2027,17 @@ components:
             $ref: '#/components/schemas/ChoiceIn'
           type: array
           maxItems: 20
-          title: Shown To
+          title: Visibility of your profile
           description: >-
-            Who you want to be shown to: for any prompt the server allows it on (`show_to`), the values whose owners may see
-            your profile. If you hide from a group they are hidden from you too. Empty means no rule.
+            Who your profile is shown to, using choices configured by the server (see `GET /config`)
         filters:
           items:
             $ref: '#/components/schemas/ChoiceIn'
           type: array
           maxItems: 20
-          title: Filters
+          title: Visibility of other profiles
           description: >-
-            Whose profiles you want to be shown, the same way, for prompts the server allows it on (`filter`). People you
-            filter out can't see you either. Empty means no rule.
+            What profiles you see, using choices configured by the server (see `GET /config`)
       additionalProperties: false
       type: object
       title: PreferencesIn
@@ -2502,19 +2473,14 @@ components:
       - recorded_at
       title: SelfiePose
       description: |-
-        A short video of a person holding a pose the server picked at random when they asked, and that pose. The server
-        never checks the video against the pose: it is shown to everyone who can see the profile, and they judge. The video
-        itself is at `GET /selfie-pose/{profile_id}`, with the id of the profile it belongs to.
+        A short video of the user holding a pose that the server picked at random when they asked.
+        The video is visible to anyone who can see the user's profile.
     SelfiePoseChallenge:
       properties:
         pose:
           type: string
-          title: Pose
-          description: What to do for the whole video.
-        seconds:
-          type: integer
-          title: Seconds
-          description: 'How long the video is: `profile.selfie_pose.seconds`.'
+          title: Description of the pose
+          description: Plain-english explanation of the pose the user has to hold while recording a selfie
         expires_at:
           type: string
           format: date-time
@@ -2526,10 +2492,10 @@ components:
       type: object
       required:
       - pose
-      - seconds
       - expires_at
       title: SelfiePoseChallenge
-      description: The pose to hold, and the time to do it in.
+      description: >-
+        The pose to hold, and the time to do it in. How long the video is, is `profile.selfie_pose.seconds` in `GET /config`.
     SelfiePoseFeature:
       properties:
         enabled:

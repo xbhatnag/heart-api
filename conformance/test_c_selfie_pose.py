@@ -43,7 +43,7 @@ def test_an_upload_has_to_follow_a_request_for_a_pose(observed):
 def test_a_pose_is_given_with_the_time_and_length_and_is_the_same_when_asked_again(observed, rule):
     given = observed["given"]
     assert given["status"] == 200
-    assert given["json"]["pose"].strip() and given["json"]["seconds"] == rule["seconds"] and given["json"]["expires_at"]
+    assert given["json"]["pose"].strip() and set(given["json"]) == {"pose", "expires_at"} and given["json"]["expires_at"]
     assert observed["given_again"]["json"] == given["json"]  # asking is no way to draw another
 
 
