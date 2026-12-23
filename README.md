@@ -3,6 +3,10 @@
 
 Heart is an API for online dating that encourage fairness, transparency, honesty and safety.
 
+Curious about the technical spec? [Read it here!](https://xbhatnag.github.io/heart-api/reference/)
+
+You can read more about the [motivation for this API](https://github.com/xbhatnag/heart-api/blob/main/MOTIVATION.md).
+
 **The API is a work in progress. Please help make it better. Contributions are welcome!**
 
 In a nutshell, here's how it works:
@@ -29,7 +33,3 @@ And other features that I'm looking into:
 * **Casual dating features**: Location, Coordinate fuzzing, Distance approximation
 * **Profile edit statistics**: # times edited, last edit date
 * **Passwords to join servers**: can rotate and be shared out-of-band to discourage spam accounts
-
-Curious about the technical spec? [Read it here!](https://xbhatnag.github.io/heart-api/reference/)
-
-You can read more about the [motivation for this API](https://github.com/xbhatnag/heart-api/blob/main/MOTIVATION.md).
