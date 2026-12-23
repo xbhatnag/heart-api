@@ -24,7 +24,7 @@ def setting(name: str, required: bool = True) -> str | None:
     if not value and required:
         pytest.exit(
             f"{name} is not set. The suite needs HEART_BASE_URL, HEART_ACCOUNTS (a JSON file of confirmed accounts: "
-            "[{\"email\", \"password\"}, ...]) and, for the admin tests, HEART_ADMIN_PASSWORD.",
+            "[{\"email\", \"password\"}, ...]) and, for the moderator tests, HEART_MODERATOR_PASSWORD.",
             returncode=2,
         )
     return value
@@ -225,12 +225,12 @@ def pairs(people) -> Pairs:
 
 
 @pytest.fixture(scope="session")
-def admin(api) -> dict:
-    password = setting("HEART_ADMIN_PASSWORD", required=False)
+def moderator(api) -> dict:
+    password = setting("HEART_MODERATOR_PASSWORD", required=False)
     if not password:
-        pytest.skip("HEART_ADMIN_PASSWORD is not set")
-    r = api.http.post("/admin/sessions", json={"password": password})
-    assert r.status_code == 200, f"admin login failed: {r.status_code} {r.text}"
+        pytest.skip("HEART_MODERATOR_PASSWORD is not set")
+    r = api.http.post("/moderation/sessions", json={"password": password})
+    assert r.status_code == 200, f"moderator login failed: {r.status_code} {r.text}"
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 

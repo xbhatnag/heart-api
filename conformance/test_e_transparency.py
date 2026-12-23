@@ -4,7 +4,7 @@ would block every other test from the same address."""
 import pytest
 
 STATS = {"profiles", "visible_profiles", "active_7d", "active_30d", "new_profiles_30d", "matches", "matches_30d",
-         "rejects_7d", "rejects_30d", "matches_ended_7d", "matches_ended_30d", "suspended", "admin_actions_7d", "admin_actions_30d"}
+         "rejects_7d", "rejects_30d", "matches_ended_7d", "matches_ended_30d", "suspended", "moderation_actions_7d", "moderation_actions_30d"}
 
 
 def test_the_statistics_exist_exactly_when_the_server_says_so(api, info):

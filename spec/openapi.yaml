@@ -961,25 +961,25 @@ paths:
                 $ref: '#/components/schemas/Transparency'
         '404':
           description: This server doesn't publish statistics.
-  /admin/sessions:
+  /moderation/sessions:
     post:
       tags:
-      - Administration
-      summary: Log in as an administrator
+      - Moderation
+      summary: Log in as a moderator
       description: |
-        Logs in as the admin, and returns a token for the `/admin/*` routes. **The admin is not an account**: it is a single
-        password, which whoever runs the server sets on the server itself. The token works only on `/admin/*`, and an
-        account's token never does, so a person's login can't be used to act as the admin.
+        Logs in as the moderator, and returns a token for the `/moderation/*` routes. **The moderator is not an account**: it is a single
+        password, which whoever runs the server sets on the server itself. The token works only on `/moderation/*`, and an
+        account's token never does, so a person's login can't be used to act as the moderator.
 
-        An admin session lasts until it is ended (`DELETE /admin/sessions/current`) or the admin password is changed, which
-        ends every admin session. Both a login and a failed attempt are written to the audit log (`GET /admin/audit`).
+        A moderator session lasts until it is ended (`DELETE /moderation/sessions/current`) or the moderator password is changed, which
+        ends every moderator session. Both a login and a failed attempt are written to the audit log (`GET /moderation/audit`).
         A wrong password, or no password set on the server at all, is a 401.
-      operationId: admin_login_admin_sessions_post
+      operationId: moderator_login_moderation_sessions_post
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AdminLogin'
+              $ref: '#/components/schemas/ModeratorLogin'
         required: true
       responses:
         '200':
@@ -987,7 +987,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminSession'
+                $ref: '#/components/schemas/ModeratorSession'
         '401':
           description: Wrong password, or none is set.
         '422':
@@ -996,24 +996,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /admin/sessions/current:
+  /moderation/sessions/current:
     delete:
       tags:
-      - Administration
-      summary: Log out as the admin
+      - Moderation
+      summary: Log out as the moderator
       description: >-
-        Ends this admin session, so its token stops working. Other admin sessions are not affected; changing the admin password
+        Ends this moderator session, so its token stops working. Other moderator sessions are not affected; changing the moderator password
         ends all of them.
-      operationId: admin_logout_admin_sessions_current_delete
+      operationId: moderator_logout_moderation_sessions_current_delete
       responses:
         '204':
           description: Successful Response
       security:
-      - AdminBearer: []
-  /admin/accounts:
+      - ModeratorBearer: []
+  /moderation/accounts:
     get:
       tags:
-      - Administration
+      - Moderation
       summary: Find an account by its email address or a profile id
       description: |
         Finds one account, to act on a complaint. Give **exactly one** of `email` and `profile_id` (a profile's id is its
@@ -1023,11 +1023,11 @@ paths:
         made, its status (`active` or `suspended`) and any suspension note, and the profile as a match sees it, with its
         social links. Never a password.
 
-        **Looking is recorded** in the audit log (`GET /admin/audit`), even when nothing is found. The log says that an account
+        **Looking is recorded** in the audit log (`GET /moderation/audit`), even when nothing is found. The log says that an account
         was viewed, never which one.
-      operationId: admin_find_admin_accounts_get
+      operationId: moderation_find_moderation_accounts_get
       security:
-      - AdminBearer: []
+      - ModeratorBearer: []
       parameters:
       - name: email
         in: query
@@ -1053,7 +1053,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminAccount'
+                $ref: '#/components/schemas/ModerationAccount'
         '404':
           description: No such account.
         '422':
@@ -1062,10 +1062,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /admin/accounts/{account_id}/suspension:
+  /moderation/accounts/{account_id}/suspension:
     post:
       tags:
-      - Administration
+      - Moderation
       summary: Suspend an account
       description: |
         Suspends an account, with a `note` (1 to 500 characters) saying why.
@@ -1076,18 +1076,18 @@ paths:
           contest it. `notified` in the answer says whether the email was sent. A server with no abuse contact says to contact
           whoever runs it.
         - **They are hidden from everyone** while suspended: out of every dating pool, and their matches don't show.
-        - **Nothing is deleted**, so lifting the suspension (`DELETE /admin/accounts/{account_id}/suspension`) restores
+        - **Nothing is deleted**, so lifting the suspension (`DELETE /moderation/accounts/{account_id}/suspension`) restores
           everything.
 
         The action is recorded in the audit log without saying whose account it was. An unknown id is a 404.
-      operationId: admin_suspend_admin_accounts__account_id__suspension_post
+      operationId: moderation_suspend_moderation_accounts__account_id__suspension_post
       security:
-      - AdminBearer: []
+      - ModeratorBearer: []
       parameters:
       - name: account_id
         in: path
         required: true
-        description: The account's id, which is also its profile's id (see `GET /admin/accounts`).
+        description: The account's id, which is also its profile's id (see `GET /moderation/accounts`).
         schema:
           type: string
           title: Account Id
@@ -1114,20 +1114,20 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
     delete:
       tags:
-      - Administration
+      - Moderation
       summary: Lift a suspension
       description: >-
         Lifts a suspension. The person can log in again and everything is as it was: their profile, matches and likes were
         kept. They are emailed that it is lifted (from the abuse contact), and `notified` says whether that was sent. Recorded in
         the audit log without saying whose account it was; an unknown id is a 404.
-      operationId: admin_unsuspend_admin_accounts__account_id__suspension_delete
+      operationId: moderation_unsuspend_moderation_accounts__account_id__suspension_delete
       security:
-      - AdminBearer: []
+      - ModeratorBearer: []
       parameters:
       - name: account_id
         in: path
         required: true
-        description: The account's id, which is also its profile's id (see `GET /admin/accounts`).
+        description: The account's id, which is also its profile's id (see `GET /moderation/accounts`).
         schema:
           type: string
           title: Account Id
@@ -1146,24 +1146,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /admin/accounts/{account_id}:
+  /moderation/accounts/{account_id}:
     delete:
       tags:
-      - Administration
+      - Moderation
       summary: Delete an account
       description: >-
         Deletes an account and everything about it, as if the person had deleted it themselves (`POST /accounts/delete`): profile,
         photos, selfie-pose video, likes, matches, sessions and email address. **It can't be undone**, and the person is
         not emailed, so a suspension is the way to tell someone why. Recorded in the audit log without saying whose account it
         was. An unknown id is a 404.
-      operationId: admin_delete_admin_accounts__account_id__delete
+      operationId: moderation_delete_moderation_accounts__account_id__delete
       security:
-      - AdminBearer: []
+      - ModeratorBearer: []
       parameters:
       - name: account_id
         in: path
         required: true
-        description: The account's id, which is also its profile's id (see `GET /admin/accounts`).
+        description: The account's id, which is also its profile's id (see `GET /moderation/accounts`).
         schema:
           type: string
           title: Account Id
@@ -1178,23 +1178,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /admin/audit:
+  /moderation/audit:
     get:
       tags:
-      - Administration
-      summary: What the admin has done, newest first
+      - Moderation
+      summary: What the moderator has done, newest first
       description: |
-        The record of what the admin has done, newest first, so that the people on a server can see how its admin uses their
+        The record of what the moderator has done, newest first, so that the people on a server can see how its moderator uses their
         power.
 
-        Each entry has an `id`, a time (`at`), an `action` and whether it worked (`ok`). The actions are `admin_login`,
-        `admin_login_failed`, `account_viewed`, `account_suspended`, `suspension_lifted`, `account_deleted` and
-        `admin_password_changed`. **It never says who an action was about**: viewing an account is logged, but not which one.
+        Each entry has an `id`, a time (`at`), an `action` and whether it worked (`ok`). The actions are `moderator_login`,
+        `moderator_login_failed`, `account_viewed`, `account_suspended`, `suspension_lifted`, `account_deleted` and
+        `moderator_password_changed`. **It never says who an action was about**: viewing an account is logged, but not which one.
 
         It is paged with `limit` (1 to 500, default 100) and `offset`.
-      operationId: admin_audit_admin_audit_get
+      operationId: moderation_audit_moderation_audit_get
       security:
-      - AdminBearer: []
+      - ModeratorBearer: []
       parameters:
       - name: limit
         in: query
@@ -1224,7 +1224,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AuditEntry'
-                title: Response Admin Audit Admin Audit Get
+                title: Response Moderation Audit Moderation Audit Get
         '422':
           description: Validation Error
           content:
@@ -1317,7 +1317,7 @@ components:
       - email
       - unconfirmed_hours
       title: AccountsConfig
-    AdminAccount:
+    ModerationAccount:
       properties:
         id:
           type: string
@@ -1342,7 +1342,7 @@ components:
           - active
           - suspended
           title: Status
-          description: '`suspended` while the admin has suspended it (the person can''t log in and is hidden from everyone).'
+          description: '`suspended` while the moderator has suspended it (the person can''t log in and is hidden from everyone).'
         suspension_note:
           anyOf:
           - type: string
@@ -1351,7 +1351,7 @@ components:
           description: What the person was told when it was suspended. Null if it isn't suspended.
         profile:
           anyOf:
-          - $ref: '#/components/schemas/AdminProfile'
+          - $ref: '#/components/schemas/ModerationProfile'
           - type: 'null'
           description: The profile as a match sees it, with its social links. Null until the person has chosen a name.
       additionalProperties: false
@@ -1364,31 +1364,31 @@ components:
       - status
       - suspension_note
       - profile
-      title: AdminAccount
-      description: 'What the admin sees of an account: enough to act on a complaint, never a password.'
-    AdminLogin:
+      title: ModerationAccount
+      description: 'What the moderator sees of an account: enough to act on a complaint, never a password.'
+    ModeratorLogin:
       properties:
         password:
           type: string
           maxLength: 200
           title: Password
-          description: The admin password, which whoever runs the server sets on the server itself (`heart-server admin set-password`).
+          description: The moderator password, which whoever runs the server sets on the server itself (`heart-server moderator set-password`).
       additionalProperties: false
       type: object
       required:
       - password
-      title: AdminLogin
-    AdminSession:
+      title: ModeratorLogin
+    ModeratorSession:
       properties:
         token:
           type: string
           title: Token
-          description: 'Send as ''Authorization: Bearer <token>''. Works only on /admin/*.'
+          description: 'Send as ''Authorization: Bearer <token>''. Works only on /moderation/*.'
       additionalProperties: false
       type: object
       required:
       - token
-      title: AdminSession
+      title: ModeratorSession
     LikesYou:
       properties:
         profile_id:
@@ -1494,18 +1494,18 @@ components:
         action:
           type: string
           enum:
-          - admin_login
-          - admin_login_failed
+          - moderator_login
+          - moderator_login_failed
           - account_viewed
           - account_suspended
           - suspension_lifted
           - account_deleted
-          - admin_password_changed
+          - moderator_password_changed
           title: Action
           description: |-
-            What the admin did: logged in (`admin_login`) or failed to (`admin_login_failed`), looked an account up
+            What the moderator did: logged in (`moderator_login`) or failed to (`moderator_login_failed`), looked an account up
             (`account_viewed`), suspended one (`account_suspended`), lifted a suspension (`suspension_lifted`), deleted one
-            (`account_deleted`), or changed the admin password (`admin_password_changed`).
+            (`account_deleted`), or changed the moderator password (`moderator_password_changed`).
         ok:
           type: boolean
           title: Ok
@@ -1518,7 +1518,7 @@ components:
       - action
       - ok
       title: AuditEntry
-      description: One admin action. Never says who it was about.
+      description: One moderator action. Never says who it was about.
     Body_upload_photo_photos_post:
       properties:
         file:
@@ -1896,7 +1896,7 @@ components:
       - their_emoji
       - your_emoji
       title: Match
-    AdminProfile:
+    ModerationProfile:
       properties:
         id:
           type: string
@@ -1953,9 +1953,9 @@ components:
       - photos
       - selfie_pose
       - socials
-      title: AdminProfile
+      title: ModerationProfile
       description: >-
-        A profile as the admin sees it: everything anyone browsing sees (`Profile`), plus the social links.
+        A profile as the moderator sees it: everything anyone browsing sees (`Profile`), plus the social links.
     Discovery:
       properties:
         paused:
@@ -2797,16 +2797,16 @@ components:
           minimum: 0
           title: Suspended
           description: Accounts suspended right now.
-        admin_actions_7d:
+        moderation_actions_7d:
           type: integer
           minimum: 0
-          title: Admin Actions 7D
-          description: Admin actions taken (suspensions, lifted suspensions, deletions, password changes).
-        admin_actions_30d:
+          title: Moderation Actions 7D
+          description: Moderation actions taken (suspensions, lifted suspensions, deletions, password changes).
+        moderation_actions_30d:
           type: integer
           minimum: 0
-          title: Admin Actions 30D
-          description: Admin actions taken in the last 30 days (suspensions, lifted suspensions, deletions, password changes).
+          title: Moderation Actions 30D
+          description: Moderation actions taken in the last 30 days (suspensions, lifted suspensions, deletions, password changes).
         rate_limits:
           additionalProperties:
             $ref: '#/components/schemas/RateLimitStats'
@@ -2832,8 +2832,8 @@ components:
       - matches_ended_7d
       - matches_ended_30d
       - suspended
-      - admin_actions_7d
-      - admin_actions_30d
+      - moderation_actions_7d
+      - moderation_actions_30d
       - rate_limits
       title: Transparency
       description: |-
@@ -2902,7 +2902,7 @@ components:
       type: http
       description: A session token from POST /sessions.
       scheme: bearer
-    AdminBearer:
+    ModeratorBearer:
       type: http
-      description: A token from POST /admin/sessions. Works only on /admin/*.
+      description: A token from POST /moderation/sessions. Works only on /moderation/*.
       scheme: bearer
