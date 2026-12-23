@@ -90,7 +90,7 @@ def test_everyone_who_can_see_a_profile_sees_its_video_and_the_pose(api, pairs, 
         pytest.skip("no unused pair of accounts left")
     pairs.use(owner, viewer)
     url = f"/selfie-pose/{owner.id}"
-    # The viewer can read only people they have been given: the owner likes the viewer, who now has an admirer.
+    # The viewer can read only people they have been given: the owner likes the viewer, who now has them on their likes-you list.
     assert owner.post("/like", json={"profile_id": viewer.id, "like": {"emoji": "❤️"}}).status_code == 200
     assert viewer.get(url).status_code == 200
     assert api.http.get(url).status_code == 401  # but it needs a login

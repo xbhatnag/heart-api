@@ -1,5 +1,5 @@
 """Reading a profile: `GET /profiles/{id}`. The lists name people by id; this is where they are read, and only the people you
-have been given (your dating pool, your admirers, people you liked, your matches, and yourself). Likes are permanent,
+have been given (your dating pool, people who like you, people you liked, your matches, and yourself). Likes are permanent,
 so the tests that like take a fresh pair."""
 
 import pytest
@@ -39,7 +39,7 @@ def test_an_id_that_does_not_exist_is_a_404(people):
 def test_someone_who_liked_you_and_someone_you_liked_can_be_read(pairs):
     a, b = pairs.fresh()
     assert like(a, b).status_code == 200
-    assert b.get(f"/profiles/{a.id}").status_code == 200  # her admirer
+    assert b.get(f"/profiles/{a.id}").status_code == 200  # she likes him
     assert a.get(f"/profiles/{b.id}").status_code == 200  # the person she liked
 
 

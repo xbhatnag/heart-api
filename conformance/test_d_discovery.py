@@ -155,7 +155,7 @@ def test_there_is_no_likes_route_any_more(people):
 
 
 def test_the_server_publishes_nothing_about_which_emoji_a_like_may_carry(info):
-    assert "interactions" not in info and "likes" not in json.dumps(info)  # the client decides
+    assert "interactions" not in info and '"likes"' not in json.dumps(info) and "emoji" not in json.dumps(info)  # the client decides
 
 
 def test_a_like_must_name_an_emoji(pairs):

@@ -16,7 +16,7 @@ def test_server_info_is_public_and_matches_the_schema(api, server_schema):
 
 
 def test_a_server_publishes_only_the_published_settings(info):
-    assert set(info) == {"api_version", "server", "profile", "dating_pool", "admirers", "accounts", "age",
+    assert set(info) == {"api_version", "server", "profile", "dating_pool", "likes_you", "accounts", "age",
                          "sessions", "transparency"}
     text = json.dumps(info).lower()
     for operational in ("smtp", "data_dir", "storage", "forwarded", "scrypt"):
@@ -29,7 +29,7 @@ def test_the_server_implements_this_version_of_the_spec(info):
 
 def test_the_dating_pool_size_is_set_by_the_server(info):
     assert 1 <= info["dating_pool"]["size"] <= 50
-    assert set(info["admirers"]) == {"size"} and 1 <= info["admirers"]["size"] <= 50  # its own, not the dating pool's
+    assert set(info["likes_you"]) == {"size"} and 1 <= info["likes_you"]["size"] <= 50  # its own, not the dating pool's
 
 
 def test_the_email_delay_is_a_number_of_days_the_server_sets(info):

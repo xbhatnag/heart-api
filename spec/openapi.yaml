@@ -349,7 +349,7 @@ paths:
         Irreversibly deletes your account:
 
         * Your name, description, prompt answers, choices, pictures, selfie-pose video are deleted.
-        * Your profile is removed from all matches, admirers and dating pools.
+        * Your profile is removed from all matches, likes-you lists and dating pools.
 
         Your email address can be used to create a new account on this server after
         `accounts.email.reuse_delay_days`.
@@ -592,7 +592,7 @@ paths:
         * a photo of you
         * a photo of someone in your dating pool
         * a photo of someone you liked
-        * a photo of an admirer
+        * a photo of someone who likes you
         * a photo of a match
       operationId: get_photo_photos__photo_id__get
       security:
@@ -684,7 +684,7 @@ paths:
         * your selfie-pose video
         * the selfie-pose video of someone in your dating pool
         * the selfie-pose video of someone you liked
-        * the selfie-pose video of an admirer
+        * the selfie-pose video of someone who likes you
         * the selfie-pose video of a match
       operationId: get_selfie_pose_selfie_pose__profile_id__get
       security:
@@ -719,7 +719,7 @@ paths:
         * your profile
         * the profile of someone in your dating pool
         * the profile of someone you liked
-        * the profile of an admirer
+        * the profile of someone who likes you
         * the profile of a match
       operationId: get_profile_profiles__profile_id__get
       security:
@@ -832,26 +832,26 @@ paths:
             Discovery is paused (see `GET /discovery`)
       security:
       - HTTPBearer: []
-  /admirers:
+  /likes-you:
     get:
       tags:
       - Dating
-      summary: List your admirers
+      summary: List who likes you
       description: >-
-        List admirers: people who have liked your profile. The number of admirers visible to you is determined by the server (see `GET /config`).
-        Your list of admirers is stable and does not refresh until you make decisions about every profile in the list.
-        Liking an admirer will create a match, revealing each other's socials.
-      operationId: get_admirers_admirers_get
+        List the people who have liked your profile. The number of people visible to you is determined by the server (see `GET /config`).
+        Your likes-you list is stable and does not refresh until you make decisions about every profile in the list.
+        Liking someone on it will create a match, revealing each other's socials.
+      operationId: get_likes_you_likes_you_get
       responses:
         '200':
-          description: Admirers retrieved
+          description: Likes you retrieved
           content:
             application/json:
               schema:
                 items:
-                  $ref: '#/components/schemas/Admirer'
+                  $ref: '#/components/schemas/LikesYou'
                 type: array
-                title: List of admirers
+                title: Likes you
       security:
       - HTTPBearer: []
   /like:
@@ -861,8 +861,8 @@ paths:
       summary: Like someone, with an emoji
       description: >-
         Every like is an emoji, and the client chooses it: any single emoji will do, and a like without one is refused.
-        Liking someone who has already liked you is a match. Until then they can see it: you are one of their
-        admirers (`GET /admirers`). Repeating the same like is harmless; the first one stands (a different emoji is a
+        Liking someone who has already liked you is a match. Until then they can see it: you are on their
+        likes-you list (`GET /likes-you`). Repeating the same like is harmless; the first one stands (a different emoji is a
         409). While you are paused (`GET /discovery`) you can like only someone who has already liked you.
       operationId: like_like_post
       requestBody:
@@ -1406,7 +1406,7 @@ components:
       required:
       - token
       title: AdminSession
-    Admirer:
+    LikesYou:
       properties:
         profile_id:
           type: string
@@ -1420,9 +1420,9 @@ components:
       required:
       - profile_id
       - like
-      title: Admirer
+      title: LikesYou
       description: Someone who has liked you, and whom you haven't decided on.
-    AdmirersConfig:
+    LikesYouConfig:
       properties:
         size:
           type: integer
@@ -1430,13 +1430,13 @@ components:
           minimum: 1.0
           title: Size
           description: >-
-            How many admirers a batch holds. Its own setting, independent of `dating_pool.size`. The server decides, never the client.
+            How many people who like you a batch holds. Its own setting, independent of `dating_pool.size`. The server decides, never the client.
           default: 10
       additionalProperties: false
       type: object
       required:
       - size
-      title: AdmirersConfig
+      title: LikesYouConfig
     AgeConfig:
       properties:
         minimum:
@@ -1805,7 +1805,7 @@ components:
         profile_id:
           type: string
           title: Profile Id
-          description: "The person to reject: the `id` of a profile, from the dating pool, your admirers or your matches."
+          description: "The person to reject: the `id` of a profile, from the dating pool, your likes-you list or your matches."
       additionalProperties: false
       type: object
       required:
@@ -2125,7 +2125,7 @@ components:
       title: PauseFeature
       description: >-
         A person can take a break: they stop being found, and stop finding people, without losing their profile, their
-        admirers or their matches. Every server offers it. These are the terms.
+        likes-you list or their matches. Every server offers it. These are the terms.
     PhotosFeature:
       properties:
         min:
@@ -2387,7 +2387,7 @@ components:
         profile_id:
           type: string
           title: Profile Id
-          description: "The person to like: the `id` of a profile in your dating pool or your admirers."
+          description: "The person to like: the `id` of a profile in your dating pool or your likes-you list."
         like:
           $ref: '#/components/schemas/Like'
           description: The emoji that goes with the like. Every like has one, and there is no default.
@@ -2556,9 +2556,9 @@ components:
         dating_pool:
           $ref: '#/components/schemas/DatingPoolConfig'
           description: The dating pool.
-        admirers:
-          $ref: '#/components/schemas/AdmirersConfig'
-          description: "Admirers: people who have liked you."
+        likes_you:
+          $ref: '#/components/schemas/LikesYouConfig'
+          description: "Likes you: people who have liked you."
         accounts:
           $ref: '#/components/schemas/AccountsConfig'
           description: Who may sign up, and how long an unconfirmed account is kept.
@@ -2578,7 +2578,7 @@ components:
       - server
       - profile
       - dating_pool
-      - admirers
+      - likes_you
       - accounts
       - age
       - sessions

@@ -17,9 +17,9 @@
       "$ref": "#/$defs/DatingPoolConfig",
       "description": "The dating pool."
     },
-    "admirers": {
-      "$ref": "#/$defs/AdmirersConfig",
-      "description": "Admirers: people who have liked you."
+    "likes_you": {
+      "$ref": "#/$defs/LikesYouConfig",
+      "description": "Likes you: people who have liked you."
     },
     "accounts": {
       "$ref": "#/$defs/AccountsConfig",
@@ -45,7 +45,7 @@
     "server",
     "profile",
     "dating_pool",
-    "admirers",
+    "likes_you",
     "accounts",
     "age",
     "sessions",
@@ -78,24 +78,6 @@
         "unconfirmed_hours"
       ],
       "title": "AccountsConfig"
-    },
-    "AdmirersConfig": {
-      "properties": {
-        "size": {
-          "type": "integer",
-          "maximum": 50.0,
-          "minimum": 1.0,
-          "title": "Size",
-          "description": "How many admirers a batch holds. Its own setting, independent of `dating_pool.size`. The server decides, never the client.",
-          "default": 10
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "size"
-      ],
-      "title": "AdmirersConfig"
     },
     "AgeConfig": {
       "properties": {
@@ -274,6 +256,24 @@
       ],
       "title": "EmailRules"
     },
+    "LikesYouConfig": {
+      "properties": {
+        "size": {
+          "type": "integer",
+          "maximum": 50.0,
+          "minimum": 1.0,
+          "title": "Size",
+          "description": "How many people who like you a batch holds. Its own setting, independent of `dating_pool.size`. The server decides, never the client.",
+          "default": 10
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "size"
+      ],
+      "title": "LikesYouConfig"
+    },
     "PauseFeature": {
       "properties": {
         "min_hours": {
@@ -291,7 +291,7 @@
         "min_hours"
       ],
       "title": "PauseFeature",
-      "description": "A person can take a break: they stop being found, and stop finding people, without losing their profile, their admirers or their matches. Every server offers it. These are the terms."
+      "description": "A person can take a break: they stop being found, and stop finding people, without losing their profile, their likes-you list or their matches. Every server offers it. These are the terms."
     },
     "PhotosFeature": {
       "properties": {

@@ -43,7 +43,7 @@ def test_a_paused_person_is_in_nobodys_dating_pool_and_has_none_of_their_own(peo
             pool = other.get("/dating-pool")
             if pool.status_code == 200:  # (a person with nobody left to decide on has an empty one; some may be used up)
                 assert person.id not in pool.json()
-        assert person.get("/admirers").status_code == 200  # admirers and matches carry on
+        assert person.get("/likes-you").status_code == 200  # likes you and matches carry on
         assert person.get("/matches").status_code == 200
         assert person.post("/discovery/pause").json()["paused"] is True  # pausing again changes nothing
     finally:
