@@ -4,7 +4,7 @@ would block every other test from the same address."""
 import pytest
 
 STATS = {"profiles", "visible_profiles", "active_7d", "active_30d", "new_profiles_30d", "matches", "matches_30d",
-         "hides_7d", "hides_30d", "matches_ended_7d", "matches_ended_30d", "suspended", "admin_actions_7d", "admin_actions_30d"}
+         "rejects_7d", "rejects_30d", "matches_ended_7d", "matches_ended_30d", "suspended", "admin_actions_7d", "admin_actions_30d"}
 
 
 def test_the_statistics_exist_exactly_when_the_server_says_so(api, info):
@@ -40,7 +40,7 @@ def test_the_pool_is_counted(api, info, people):
 
 def test_rate_limit_statistics_are_about_the_actions_a_server_can_limit(api, info):
     data = stats(api, info)
-    assert set(data["rate_limits"]) <= {"login", "signup", "upload", "react", "email_code", "password_reset"}
+    assert set(data["rate_limits"]) <= {"login", "signup", "upload", "like", "email_code", "password_reset"}
     for entry in data["rate_limits"].values():
         assert set(entry) == {"tripped_7d", "tripped_30d", "in_cooldown"}
 

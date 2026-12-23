@@ -19,7 +19,7 @@
     },
     "admirers": {
       "$ref": "#/$defs/AdmirersConfig",
-      "description": "Admirers: people who have reacted to you."
+      "description": "Admirers: people who have liked you."
     },
     "accounts": {
       "$ref": "#/$defs/AccountsConfig",

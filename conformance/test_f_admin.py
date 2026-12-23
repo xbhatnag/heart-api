@@ -49,7 +49,7 @@ def test_suspending_shows_the_note_at_login_ends_sessions_and_hides_the_person(a
         assert login.status_code == 403 and login.json() == {"detail": "account_suspended", "note": note}
         assert victim.get("/profiles/me").status_code == 401
         assert victim.id not in watcher.get("/dating-pool").json()
-        assert watcher.post("/react", json={"profile_id": victim.id, "reaction": {"emoji": "❤️"}}).status_code == 404
+        assert watcher.post("/like", json={"profile_id": victim.id, "like": {"emoji": "❤️"}}).status_code == 404
         assert lookup(api, admin, email=victim.email).json()["suspension_note"] == note
     finally:
         lifted = api.http.delete(f"/admin/accounts/{victim.id}/suspension", headers=admin)

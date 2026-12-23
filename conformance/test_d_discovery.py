@@ -1,4 +1,4 @@
-"""The dating pool, reactions, matches, and hiding. Reactions and hides are permanent, so each test that needs two
+"""The dating pool, likes, matches, and rejecting. Likes and rejects are permanent, so each test that needs two
 people with nothing between them takes a fresh pair."""
 
 import json
@@ -11,13 +11,13 @@ from conftest import jpeg
 HEART = {"emoji": "❤️"}
 
 
-def react(person, other, **body):
-    """A reaction, which is ❤️ unless a test says otherwise (a reaction is always an emoji)."""
-    return person.post("/react", json={"profile_id": other.id, "reaction": HEART, **body})
+def like(person, other, **body):
+    """A like, which is ❤️ unless a test says otherwise (a like is always an emoji)."""
+    return person.post("/like", json={"profile_id": other.id, "like": HEART, **body})
 
 
-def hide(person, other):
-    return person.post("/hide", json={"profile_id": other.id})
+def reject(person, other):
+    return person.post("/reject", json={"profile_id": other.id})
 
 
 def dating_pool(person) -> list[str]:
@@ -103,16 +103,16 @@ def test_two_people_have_their_own_dating_pools(people):
     assert a.id not in ids(a) and b.id not in ids(b)
 
 
-# ---- reactions and matches -----------------------------------------------------------------------------------------
+# ---- likes and matches -----------------------------------------------------------------------------------------
 
 
-def test_a_one_sided_reaction_is_private_and_a_mutual_one_is_a_match_with_socials(pairs):
+def test_a_one_sided_like_is_private_and_a_mutual_one_is_a_match_with_socials(pairs):
     a, b = pairs.fresh()
-    first = react(a, b)
+    first = like(a, b)
     assert first.status_code == 200 and first.json() == {"matched": False, "match": None}
     assert a.id not in {m["profile_id"] for m in b.get("/matches").json()}  # not a match yet
-    assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"} for c in cards(b))  # no marker of who reacted to whom
-    second = react(b, a)
+    assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"} for c in cards(b))  # no marker of who liked whom
+    second = like(b, a)
     assert second.status_code == 200 and second.json()["matched"] is True
     match = second.json()["match"]
     assert match["profile_id"] == a.id and match["socials"]
@@ -121,130 +121,130 @@ def test_a_one_sided_reaction_is_private_and_a_mutual_one_is_a_match_with_social
     assert b.get(f"/profiles/{a.id}").json()["name"]  # and who they are is read from their profile
 
 
-def test_repeating_a_reaction_is_harmless_and_does_not_double_the_match(pairs):
+def test_repeating_a_like_is_harmless_and_does_not_double_the_match(pairs):
     a, b = pairs.fresh()
-    react(a, b)
-    react(b, a)
-    again = react(a, b)
+    like(a, b)
+    like(b, a)
+    again = like(a, b)
     assert again.status_code == 200 and again.json()["matched"] is True
     assert len([m for m in a.get("/matches").json() if m["profile_id"] == b.id]) == 1
 
 
-def test_a_person_you_reacted_to_leaves_your_dating_pool_but_you_stay_in_theirs(pairs):
+def test_a_person_you_liked_leaves_your_dating_pool_but_you_stay_in_theirs(pairs):
     a, b = pairs.fresh()
-    react(a, b)
+    like(a, b)
     for _ in range(20):  # the dating pool is a random sample, so look many times: they must never come back
         assert b.id not in dating_pool(a)
 
 
-def test_you_cannot_react_to_yourself_or_an_id_that_does_not_exist(people):
-    assert react(people[0], people[0]).status_code == 404
-    assert people[0].post("/react", json={"profile_id": "no-such-profile", "reaction": HEART}).status_code == 404
+def test_you_cannot_like_yourself_or_an_id_that_does_not_exist(people):
+    assert like(people[0], people[0]).status_code == 404
+    assert people[0].post("/like", json={"profile_id": "no-such-profile", "like": HEART}).status_code == 404
 
 
-def test_reacting_needs_a_login(api, people):
-    assert api.http.post("/react", json={"profile_id": people[0].id, "reaction": HEART}).status_code == 401
+def test_liking_needs_a_login(api, people):
+    assert api.http.post("/like", json={"profile_id": people[0].id, "like": HEART}).status_code == 401
 
 
 def test_there_is_no_likes_route_any_more(people):
-    assert people[0].post("/likes", json={"profile_id": people[1].id, "reaction": HEART}).status_code in (404, 405)
-    assert people[0].post("/yup", json={"profile_id": people[1].id, "reaction": HEART}).status_code in (404, 405)
+    assert people[0].post("/likes", json={"profile_id": people[1].id, "like": HEART}).status_code in (404, 405)
+    assert people[0].post("/yup", json={"profile_id": people[1].id, "like": HEART}).status_code in (404, 405)
 
 
 # ---- the emoji ----------------------------------------------------------------------------------------------------------
 
 
-def test_the_server_publishes_nothing_about_which_emoji_a_reaction_may_carry(info):
-    assert "interactions" not in info and "reactions" not in json.dumps(info)  # the client decides
+def test_the_server_publishes_nothing_about_which_emoji_a_like_may_carry(info):
+    assert "interactions" not in info and "likes" not in json.dumps(info)  # the client decides
 
 
-def test_a_reaction_must_name_an_emoji(pairs):
+def test_a_like_must_name_an_emoji(pairs):
     a, b = pairs.fresh()
-    assert a.post("/react", json={"profile_id": b.id}).status_code == 422  # no default: a reaction is an emoji
-    assert react(a, b, reaction={}).status_code == 422
+    assert a.post("/like", json={"profile_id": b.id}).status_code == 422  # no default: a like is an emoji
+    assert like(a, b, like={}).status_code == 422
 
 
-def test_a_reaction_must_be_exactly_one_emoji(pairs):
+def test_a_like_must_be_exactly_one_emoji(pairs):
     a, b = pairs.fresh()
     for bad in ("hi", "🔥🔥", "", " 🔥"):
-        assert react(a, b, reaction={"emoji": bad}).status_code == 422
+        assert like(a, b, like={"emoji": bad}).status_code == 422
 
 
 def test_any_single_emoji_will_do(pairs):
     a, b = pairs.fresh()
-    assert react(a, b, reaction={"emoji": "🦄"}).status_code == 200  # no list to be on
-    assert react(a, b, reaction={"emoji": "🦄"}).status_code == 200  # the same again
+    assert like(a, b, like={"emoji": "🦄"}).status_code == 200  # no list to be on
+    assert like(a, b, like={"emoji": "🦄"}).status_code == 200  # the same again
 
 
-def test_the_first_reaction_stands_and_it_shows_on_a_match_as_data(pairs):
+def test_the_first_like_stands_and_it_shows_on_a_match_as_data(pairs):
     a, b = pairs.fresh()
-    assert react(a, b, reaction={"emoji": "🔥"}).status_code == 200
-    assert react(a, b, reaction={"emoji": "🔥"}).status_code == 200  # the same again
-    assert react(a, b, reaction={"emoji": "😂"}).status_code == 409
-    match = react(b, a, reaction={"emoji": "👨‍👩‍👧"}).json()["match"]  # a family is one emoji
-    assert match["their_reaction"] == {"emoji": "🔥"}
-    assert match["your_reaction"] == {"emoji": "👨‍👩‍👧"}  # only an emoji: nothing about a part of a profile
+    assert like(a, b, like={"emoji": "🔥"}).status_code == 200
+    assert like(a, b, like={"emoji": "🔥"}).status_code == 200  # the same again
+    assert like(a, b, like={"emoji": "😂"}).status_code == 409
+    match = like(b, a, like={"emoji": "👨‍👩‍👧"}).json()["match"]  # a family is one emoji
+    assert match["their_like"] == {"emoji": "🔥"}
+    assert match["your_like"] == {"emoji": "👨‍👩‍👧"}  # only an emoji: nothing about a part of a profile
 
 
-def test_a_reaction_cannot_be_about_a_part_of_a_profile(pairs):
-    """There is no reacting to a photo or an answer: a reaction is about the person."""
+def test_a_like_cannot_be_about_a_part_of_a_profile(pairs):
+    """There is no liking a photo or an answer: a like is about the person."""
     a, b = pairs.fresh()
     photo = b.me()["photos"][0]["id"] if b.me()["photos"] else "no-photo"
     for target in ({"kind": "photo", "id": photo}, {"kind": "answer", "id": "anything"}):
-        assert react(a, b, reaction={"emoji": "❤️", "target": target}).status_code == 422
+        assert like(a, b, like={"emoji": "❤️", "target": target}).status_code == 422
 
 
-# ---- hiding ------------------------------------------------------------------------------------------------------------
+# ---- rejecting ------------------------------------------------------------------------------------------------------------
 
 
-def test_hiding_a_match_ends_it_for_both_and_they_never_meet_again(pairs):
+def test_rejecting_a_match_ends_it_for_both_and_they_never_meet_again(pairs):
     a, b = pairs.fresh()
-    react(a, b)
-    react(b, a)
-    assert hide(a, b).status_code == 204
+    like(a, b)
+    like(b, a)
+    assert reject(a, b).status_code == 204
     for person, other in ((a, b), (b, a)):
         assert other.id not in {m["profile_id"] for m in person.get("/matches").json()}
-        assert react(person, other).status_code == 404
+        assert like(person, other).status_code == 404
         assert person.get(f"/profiles/{other.id}").status_code == 404  # they are not readable any more either
         for _ in range(10):
             assert other.id not in dating_pool(person)
 
 
-def test_hiding_is_idempotent_and_works_from_either_side(pairs):
+def test_rejecting_is_idempotent_and_works_from_either_side(pairs):
     a, b = pairs.fresh()
-    assert hide(a, b).status_code == 204
-    assert hide(a, b).status_code == 204
-    assert hide(b, a).status_code == 204
+    assert reject(a, b).status_code == 204
+    assert reject(a, b).status_code == 204
+    assert reject(b, a).status_code == 204
 
 
-def test_hiding_someone_who_reacted_to_you_leaves_their_reaction_dead(pairs):
+def test_rejecting_someone_who_liked_you_leaves_their_like_dead(pairs):
     a, b = pairs.fresh()
-    react(b, a)
-    assert hide(a, b).status_code == 204
-    assert react(a, b).status_code == 404
+    like(b, a)
+    assert reject(a, b).status_code == 204
+    assert like(a, b).status_code == 404
     assert b.id not in {m["profile_id"] for m in a.get("/matches").json()}
 
 
-def test_you_can_hide_someone_you_already_reacted_to(pairs):
+def test_you_can_reject_someone_you_already_liked(pairs):
     a, b = pairs.fresh()
-    react(a, b)
-    assert hide(a, b).status_code == 204
-    assert react(b, a).status_code == 404
+    like(a, b)
+    assert reject(a, b).status_code == 204
+    assert like(b, a).status_code == 404
 
 
-def test_hiding_does_not_reveal_which_ids_exist(people):
+def test_rejecting_does_not_reveal_which_ids_exist(people):
     a = people[0]
     for target in ("no-such-profile", a.id):  # nobody, and yourself
-        r = a.post("/hide", json={"profile_id": target})
+        r = a.post("/reject", json={"profile_id": target})
         assert r.status_code == 404 and r.json() == {"detail": "not found"}
 
 
-def test_hiding_needs_a_login(api, people):
-    assert api.http.post("/hide", json={"profile_id": people[0].id}).status_code == 401
+def test_rejecting_needs_a_login(api, people):
+    assert api.http.post("/reject", json={"profile_id": people[0].id}).status_code == 401
 
 
-def test_hiding_names_who(people):
-    assert people[0].post("/hide", json={}).status_code == 422
+def test_rejecting_names_who(people):
+    assert people[0].post("/reject", json={}).status_code == 422
 
 
 def test_there_are_no_separate_pass_unmatch_or_block_routes(api, people):
@@ -256,7 +256,7 @@ def test_there_are_no_separate_pass_unmatch_or_block_routes(api, people):
 
 
 def test_a_dating_pool_is_finished_before_the_next_one_comes(people, pairs, info):
-    """React and hide are the only ways out of a dating pool. Each takes one person out and leaves the rest as they were; nothing
+    """Like and reject are the only ways out of a dating pool. Each takes one person out and leaves the rest as they were; nothing
     new arrives until the last is decided; then the next dating pool comes, and it doesn't include anyone already decided."""
     person = max(people, key=lambda p: len(dating_pool(p)))
     first = ids(person)
@@ -268,9 +268,9 @@ def test_a_dating_pool_is_finished_before_the_next_one_comes(people, pairs, info
         other = by_id[member]
         pairs.use(person, other)
         if n % 2 == 0:
-            assert react(person, other).status_code == 200
+            assert like(person, other).status_code == 200
         else:
-            assert hide(person, other).status_code == 204
+            assert reject(person, other).status_code == 204
         remaining.remove(member)
         if remaining:
             assert ids(person) == remaining, "deciding on one person must leave everyone else in the dating pool, in order"

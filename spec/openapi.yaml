@@ -591,7 +591,7 @@ paths:
 
         * a photo of you
         * a photo of someone in your dating pool
-        * a photo of someone you reacted to
+        * a photo of someone you liked
         * a photo of an admirer
         * a photo of a match
       operationId: get_photo_photos__photo_id__get
@@ -683,7 +683,7 @@ paths:
 
         * your selfie-pose video
         * the selfie-pose video of someone in your dating pool
-        * the selfie-pose video of someone you reacted to
+        * the selfie-pose video of someone you liked
         * the selfie-pose video of an admirer
         * the selfie-pose video of a match
       operationId: get_selfie_pose_selfie_pose__profile_id__get
@@ -718,7 +718,7 @@ paths:
 
         * your profile
         * the profile of someone in your dating pool
-        * the profile of someone you reacted to
+        * the profile of someone you liked
         * the profile of an admirer
         * the profile of a match
       operationId: get_profile_profiles__profile_id__get
@@ -814,7 +814,7 @@ paths:
       description: >-
         List profiles in your dating pool. The size of your dating pool is determined by the server (see `GET /config`).
         Your dating pool is stable and does not refresh until you make decisions about every profile in the pool (see
-        `POST /react` and `POST /hide`).
+        `POST /like` and `POST /reject`).
       operationId: get_dating_pool_dating_pool_get
       responses:
         '200':
@@ -838,9 +838,9 @@ paths:
       - Dating
       summary: List your admirers
       description: >-
-        List admirers: people who have reacted to your profile. The number of admirers visible to you is determined by the server (see `GET /config`).
+        List admirers: people who have liked your profile. The number of admirers visible to you is determined by the server (see `GET /config`).
         Your list of admirers is stable and does not refresh until you make decisions about every profile in the list.
-        Reacting to an admirer will create a match, revealing each other's socials.
+        Liking an admirer will create a match, revealing each other's socials.
       operationId: get_admirers_admirers_get
       responses:
         '200':
@@ -854,22 +854,22 @@ paths:
                 title: List of admirers
       security:
       - HTTPBearer: []
-  /react:
+  /like:
     post:
       tags:
       - Dating
-      summary: React to someone, with an emoji
+      summary: Like someone, with an emoji
       description: >-
-        Every reaction is an emoji, and the client chooses it: any single emoji will do, and a reaction without one is refused.
-        A reaction to someone who has already reacted to you is a match. Until then they can see it: you are one of their
-        admirers (`GET /admirers`). Repeating the same reaction is harmless; the first one stands (a different emoji is a
-        409). While you are paused (`GET /discovery`) you can react only to someone who has already reacted to you.
-      operationId: react_react_post
+        Every like is an emoji, and the client chooses it: any single emoji will do, and a like without one is refused.
+        Liking someone who has already liked you is a match. Until then they can see it: you are one of their
+        admirers (`GET /admirers`). Repeating the same like is harmless; the first one stands (a different emoji is a
+        409). While you are paused (`GET /discovery`) you can like only someone who has already liked you.
+      operationId: like_like_post
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReactRequest'
+              $ref: '#/components/schemas/LikeRequest'
         required: true
       responses:
         '200':
@@ -877,13 +877,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ReactResult'
+                $ref: '#/components/schemas/LikeResult'
         '403':
-          description: You are paused and they haven't reacted to you (`paused`). See `GET /discovery`.
+          description: You are paused and they haven't liked you (`paused`). See `GET /discovery`.
         '404':
-          description: No such profile, or you can't see it (a paused person is seen only by people they reacted to).
+          description: No such profile, or you can't see it (a paused person is seen only by people they liked).
         '409':
-          description: You already reacted to them with a different emoji.
+          description: You already liked them with a different emoji.
         '422':
           description: Validation Error
           content:
@@ -898,15 +898,15 @@ paths:
       - Dating
       summary: People you matched with, newest first
       description: |
-        Everyone you have matched with, newest first. A match is made when two people have each reacted to the other
-        (`POST /react`), and neither has hidden the other.
+        Everyone you have matched with, newest first. A match is made when two people have each liked the other
+        (`POST /like`), and neither has rejected the other.
 
         Each entry names the other person by `profile_id` (read it with `GET /profiles/{profile_id}`) and carries **their
         social links**, which only a match ever sees. Heart has no chat: the links are how matched people reach each other. An
-        entry also has `matched_at`, and the emoji each of you sent: `their_reaction` and `your_reaction`.
+        entry also has `matched_at`, and the emoji each of you sent: `their_like` and `your_like`.
 
         All matches are returned at once, not in pages. A match disappears from the list, for both people, when either one
-        hides the other (`POST /hide`), or when either account is deleted or suspended.
+        rejects the other (`POST /reject`), or when either account is deleted or suspended.
       operationId: get_matches_matches_get
       responses:
         '200':
@@ -920,22 +920,22 @@ paths:
                 title: Response Get Matches Matches Get
       security:
       - HTTPBearer: []
-  /hide:
+  /reject:
     post:
       tags:
       - Dating
-      summary: Hide someone, and be hidden from them, for good
+      summary: Reject someone, and be rejected by them, for good
       description: >-
         One action for passing, unmatching and blocking: they all mean never, for both of you. It ends the match if there
-        is one, deletes the reactions between you, and neither of you is shown to the other again. The other person is not
+        is one, deletes the likes between you, and neither of you is shown to the other again. The other person is not
         told. It can't be undone, and repeating it is harmless. A client may offer undo by waiting a few seconds before sending
         it.
-      operationId: hide_hide_post
+      operationId: reject_reject_post
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/HideRequest'
+              $ref: '#/components/schemas/RejectRequest'
         required: true
       responses:
         '204':
@@ -960,14 +960,14 @@ paths:
         server publishes them only if it has chosen to (`transparency.enabled` in `GET /config`); otherwise this is a 404.
 
         Nothing here is about any one person. It counts profiles and the ones other people can see, how many people were active
-        in the last 7 and 30 days, new profiles, matches, hides, matches that ended because someone hid the other, suspended
+        in the last 7 and 30 days, new profiles, matches, rejects, matches that ended because someone rejected the other, suspended
         accounts, what the admin has done, and, for each rate-limited action, how often its limit was hit and how many
         callers are cooling down now.
 
         **Every count is rounded down**, to a multiple of `round_to`, so that a small number can't single people out. A count
         of 30 with a `round_to` of 10 means "at least 30, fewer than 40". `round_to` is a number the server chooses and also
         publishes in `GET /config`. A server can instead publish exact counts (`round_to` is null). `as_of` says when the
-        numbers were worked out. Counts of hides and of matches ended only go back to when the server switched statistics on.
+        numbers were worked out. Counts of rejects and of matches ended only go back to when the server switched statistics on.
       operationId: get_transparency_transparency_get
       responses:
         '200':
@@ -1134,7 +1134,7 @@ paths:
       - Administration
       summary: Lift a suspension
       description: >-
-        Lifts a suspension. The person can log in again and everything is as it was: their profile, matches and reactions were
+        Lifts a suspension. The person can log in again and everything is as it was: their profile, matches and likes were
         kept. They are emailed that it is lifted (from the abuse contact), and `notified` says whether that was sent. Recorded in
         the audit log without saying whose account it was; an unknown id is a 404.
       operationId: admin_unsuspend_admin_accounts__account_id__suspension_delete
@@ -1170,7 +1170,7 @@ paths:
       summary: Delete an account
       description: >-
         Deletes an account and everything about it, as if the person had deleted it themselves (`POST /accounts/delete`): profile,
-        photos, selfie-pose video, reactions, matches, sessions and email address. **It can't be undone**, and the person is
+        photos, selfie-pose video, likes, matches, sessions and email address. **It can't be undone**, and the person is
         not emailed, so a suspension is the way to tell someone why. Recorded in the audit log without saying whose account it
         was. An unknown id is a 404.
       operationId: admin_delete_admin_accounts__account_id__delete
@@ -1411,17 +1411,17 @@ components:
         profile_id:
           type: string
           title: Profile Id
-          description: The person who reacted. Read their profile with `GET /profiles/{profile_id}`. Their social links come only if you match.
-        reaction:
-          $ref: '#/components/schemas/ReactionView'
-          description: The emoji they reacted to you with.
+          description: The person who liked. Read their profile with `GET /profiles/{profile_id}`. Their social links come only if you match.
+        like:
+          $ref: '#/components/schemas/LikeView'
+          description: The emoji they sent with their like.
       additionalProperties: false
       type: object
       required:
       - profile_id
-      - reaction
+      - like
       title: Admirer
-      description: Someone who has reacted to you, and whom you haven't decided on.
+      description: Someone who has liked you, and whom you haven't decided on.
     AdmirersConfig:
       properties:
         size:
@@ -1800,17 +1800,17 @@ components:
           - type: string
       type: object
       title: HTTPValidationError
-    HideRequest:
+    RejectRequest:
       properties:
         profile_id:
           type: string
           title: Profile Id
-          description: "The person to hide: the `id` of a profile, from the dating pool, your admirers or your matches."
+          description: "The person to reject: the `id` of a profile, from the dating pool, your admirers or your matches."
       additionalProperties: false
       type: object
       required:
       - profile_id
-      title: HideRequest
+      title: RejectRequest
     LegalDocument:
       properties:
         document:
@@ -1893,13 +1893,13 @@ components:
           type: string
           format: date-time
           title: Matched At
-          description: "When the match was made: when the second of you reacted."
-        their_reaction:
-          $ref: '#/components/schemas/ReactionView'
-          description: The emoji they reacted to you with.
-        your_reaction:
-          $ref: '#/components/schemas/ReactionView'
-          description: The emoji you reacted to them with.
+          description: "When the match was made: when the second of you liked."
+        their_like:
+          $ref: '#/components/schemas/LikeView'
+          description: The emoji they sent with their like.
+        your_like:
+          $ref: '#/components/schemas/LikeView'
+          description: The emoji you sent with your like.
       additionalProperties: false
       type: object
       required:
@@ -1907,15 +1907,15 @@ components:
       - profile_id
       - socials
       - matched_at
-      - their_reaction
-      - your_reaction
+      - their_like
+      - your_like
       title: Match
     AdminProfile:
       properties:
         id:
           type: string
           title: Id
-          description: The profile's id, which is the same as its account's. It is what `POST /react` and `POST /hide` take.
+          description: The profile's id, which is the same as its account's. It is what `POST /like` and `POST /reject` take.
         name:
           type: string
           title: Name
@@ -2306,7 +2306,7 @@ components:
         id:
           type: string
           title: Id
-          description: The profile's id, which is the same as its account's. It is what `POST /react` and `POST /hide` take.
+          description: The profile's id, which is the same as its account's. It is what `POST /like` and `POST /reject` take.
         name:
           anyOf:
           - type: string
@@ -2382,41 +2382,41 @@ components:
       - tripped_30d
       - in_cooldown
       title: RateLimitStats
-    ReactRequest:
+    LikeRequest:
       properties:
         profile_id:
           type: string
           title: Profile Id
-          description: "The person to react to: the `id` of a profile in your dating pool or your admirers."
-        reaction:
-          $ref: '#/components/schemas/Reaction'
-          description: The emoji to react with. Every reaction has one, and there is no default.
+          description: "The person to like: the `id` of a profile in your dating pool or your admirers."
+        like:
+          $ref: '#/components/schemas/Like'
+          description: The emoji that goes with the like. Every like has one, and there is no default.
       additionalProperties: false
       type: object
       required:
       - profile_id
-      - reaction
-      title: ReactRequest
-    ReactResult:
+      - like
+      title: LikeRequest
+    LikeResult:
       properties:
         matched:
           type: boolean
           title: Matched
           description: >-
-            True when you and they have each reacted to the other: this reaction made the match, or repeated one that already
+            True when you and they have each liked the other: this like made the match, or repeated one that already
             existed.
         match:
           anyOf:
           - $ref: '#/components/schemas/Match'
           - type: 'null'
-          description: Present when this reaction completed a mutual one.
+          description: Present when this like completed a mutual one.
       additionalProperties: false
       type: object
       required:
       - matched
       - match
-      title: ReactResult
-    Reaction:
+      title: LikeResult
+    Like:
       properties:
         emoji:
           type: string
@@ -2427,11 +2427,11 @@ components:
       type: object
       required:
       - emoji
-      title: Reaction
+      title: Like
       description: |-
-        An emoji to react with. It is about the person: there is no reacting to a part of a profile, so there is nothing
-        else to put in it.
-    ReactionView:
+        The emoji that goes with a like. It is about the person: there is no liking a part of a profile, so there is
+        nothing else to put in it.
+    LikeView:
       properties:
         emoji:
           type: string
@@ -2441,7 +2441,7 @@ components:
       type: object
       required:
       - emoji
-      title: ReactionView
+      title: LikeView
     ResendRequest:
       properties:
         email:
@@ -2558,7 +2558,7 @@ components:
           description: The dating pool.
         admirers:
           $ref: '#/components/schemas/AdmirersConfig'
-          description: "Admirers: people who have reacted to you."
+          description: "Admirers: people who have liked you."
         accounts:
           $ref: '#/components/schemas/AccountsConfig'
           description: Who may sign up, and how long an unconfirmed account is kept.
@@ -2803,32 +2803,32 @@ components:
           type: integer
           minimum: 0
           title: Matches
-          description: Matches that exist now (hiding someone removes the match).
+          description: Matches that exist now (rejecting someone removes the match).
         matches_30d:
           type: integer
           minimum: 0
           title: Matches 30D
           description: Matches made in the last 30 days that still exist.
-        hides_7d:
+        rejects_7d:
           type: integer
           minimum: 0
-          title: Hides 7D
-          description: Pairs hidden in the last 7 days, counted from when statistics were switched on.
-        hides_30d:
+          title: Rejects 7D
+          description: Pairs rejected in the last 7 days, counted from when statistics were switched on.
+        rejects_30d:
           type: integer
           minimum: 0
-          title: Hides 30D
-          description: Pairs hidden in the last 30 days, counted from when statistics were switched on.
+          title: Rejects 30D
+          description: Pairs rejected in the last 30 days, counted from when statistics were switched on.
         matches_ended_7d:
           type: integer
           minimum: 0
           title: Matches Ended 7D
-          description: Hides that ended a match, last 7 days.
+          description: Rejects that ended a match, last 7 days.
         matches_ended_30d:
           type: integer
           minimum: 0
           title: Matches Ended 30D
-          description: Hides that ended a match, last 30 days.
+          description: Rejects that ended a match, last 30 days.
         suspended:
           type: integer
           minimum: 0
@@ -2864,8 +2864,8 @@ components:
       - new_profiles_30d
       - matches
       - matches_30d
-      - hides_7d
-      - hides_30d
+      - rejects_7d
+      - rejects_30d
       - matches_ended_7d
       - matches_ended_30d
       - suspended

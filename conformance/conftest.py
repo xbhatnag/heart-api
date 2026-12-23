@@ -199,7 +199,7 @@ def people(api) -> list[Person]:
 
 
 class Pairs:
-    """Reactions and hides are permanent, so each test that needs two people with nothing between them takes a pair no
+    """Likes and rejects are permanent, so each test that needs two people with nothing between them takes a pair no
     other test has used. N accounts give N(N-1)/2."""
 
     def __init__(self, people: list[Person]):

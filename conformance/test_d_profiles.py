@@ -1,6 +1,6 @@
 """Reading a profile: `GET /profiles/{id}`. The lists name people by id; this is where they are read, and only the people you
-have been given (your dating pool, your admirers, people you reacted to, your matches, and yourself). Reactions are permanent,
-so the tests that react take a fresh pair."""
+have been given (your dating pool, your admirers, people you liked, your matches, and yourself). Likes are permanent,
+so the tests that like take a fresh pair."""
 
 import pytest
 
@@ -8,8 +8,8 @@ CARD = {"id", "name", "description", "answers", "choices", "photos", "selfie_pos
 HEART = {"emoji": "❤️"}
 
 
-def react(person, other):
-    return person.post("/react", json={"profile_id": other.id, "reaction": HEART})
+def like(person, other):
+    return person.post("/like", json={"profile_id": other.id, "like": HEART})
 
 
 def test_reading_a_profile_needs_a_login(api, people):
@@ -36,19 +36,19 @@ def test_an_id_that_does_not_exist_is_a_404(people):
     assert people[0].get("/profiles/no-such-profile").status_code == 404
 
 
-def test_someone_who_reacted_to_you_and_someone_you_reacted_to_can_be_read(pairs):
+def test_someone_who_liked_you_and_someone_you_liked_can_be_read(pairs):
     a, b = pairs.fresh()
-    assert react(a, b).status_code == 200
+    assert like(a, b).status_code == 200
     assert b.get(f"/profiles/{a.id}").status_code == 200  # her admirer
-    assert a.get(f"/profiles/{b.id}").status_code == 200  # the person she reacted to
+    assert a.get(f"/profiles/{b.id}").status_code == 200  # the person she liked
 
 
-def test_a_match_can_be_read_by_both_but_not_after_one_hides_the_other(pairs):
+def test_a_match_can_be_read_by_both_but_not_after_one_rejects_the_other(pairs):
     a, b = pairs.fresh()
-    react(a, b)
-    react(b, a)
+    like(a, b)
+    like(b, a)
     assert a.get(f"/profiles/{b.id}").status_code == b.get(f"/profiles/{a.id}").status_code == 200
-    assert a.post("/hide", json={"profile_id": b.id}).status_code == 204
+    assert a.post("/reject", json={"profile_id": b.id}).status_code == 204
     assert a.get(f"/profiles/{b.id}").status_code == b.get(f"/profiles/{a.id}").status_code == 404
 
 
