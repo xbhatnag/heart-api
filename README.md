@@ -33,3 +33,5 @@ And other features that I'm looking into:
 * **Casual dating features**: Location, Coordinate fuzzing, Distance approximation
 * **Profile edit statistics**: # times edited, last edit date
 * **Passwords to join servers**: can rotate and be shared out-of-band to discourage spam accounts
+
+There are no public implementations of this API at the moment.
