@@ -300,7 +300,7 @@
           "maximum": 20.0,
           "minimum": 0.0,
           "title": "Min",
-          "description": "Photos a profile needs before it can be in discovery. Until it has them the account can't resume (`POST /discovery/resume`), and one that falls below this (a photo deleted, or the server raised the minimum) is paused.",
+          "description": "Photos a profile needs before it can be in discovery. Until it has them the account can't resume (`POST /discovery/resume`), and one that falls below this (because the server raised the minimum) is paused. A photo can't be deleted if it would leave you below this.",
           "default": 0
         },
         "max": {

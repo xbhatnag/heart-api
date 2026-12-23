@@ -236,6 +236,25 @@ def test_a_photo_can_be_deleted_only_by_its_owner(people, info):
     assert owner.delete(f"/photos/{photo['id']}").status_code == 404
 
 
+def test_a_photo_cannot_be_deleted_if_that_leaves_fewer_than_the_minimum(people, info):
+    rule = info["profile"]["photos"]
+    if rule["min"] == 0:
+        pytest.skip("no photos are required here")
+    person = people[-1]
+    extra = [p["id"] for p in person.me()["photos"]][rule["min"]:]
+    for photo_id in extra:  # (more than needed: put the person at exactly the minimum, and restore them afterwards)
+        assert person.delete(f"/photos/{photo_id}").status_code == 204
+    try:
+        before = person.me()["photos"]
+        assert len(before) == rule["min"]
+        assert person.delete(f"/photos/{before[0]['id']}").status_code == 422
+        assert person.me()["photos"] == before  # nothing was deleted
+        assert person.get("/discovery").json()["paused"] is False  # and they were not paused
+    finally:
+        for _ in extra:
+            person.post("/photos", files={"file": ("p.jpg", jpeg(), "image/jpeg")})
+
+
 def test_photos_need_a_login(api, people, info):
     if info["profile"]["photos"]["max"] == 0 or not people[0].me()["photos"]:
         pytest.skip("no photo to fetch")

@@ -559,7 +559,8 @@ paths:
       description: >-
         Delete a photo from your profile permanently.
 
-        If the deletion results in your profile violating server rules, discovery of your profile will be automatically paused.
+        A photo can't be deleted if that would leave you with fewer photos than the server requires (`profile.photos.min` in `GET /config`).
+        To replace a photo, add the new one first.
       operationId: delete_photo_photos__photo_id__delete
       security:
       - HTTPBearer: []
@@ -577,11 +578,7 @@ paths:
         '404':
           description: No such photo
         '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+          description: Deleting it would leave you with fewer photos than the server requires.
     get:
       tags:
       - Dating
@@ -2124,7 +2121,8 @@ components:
           title: Min
           description: >-
             Photos a profile needs before it can be in discovery. Until it has them the account can't resume
-            (`POST /discovery/resume`), and one that falls below this (a photo deleted, or the server raised the minimum) is paused.
+            (`POST /discovery/resume`), and one that falls below this (because the server raised the minimum) is paused.
+            A photo can't be deleted if it would leave you below this.
           default: 0
         max:
           type: integer
