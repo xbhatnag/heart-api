@@ -20,6 +20,12 @@ Here's some features that I personally like:
 * **Selfie-poses**: servers can require a person to record a selfie holding a randomly-chosen pose. The video is attached to the person's profile, giving others on the server an additional validation mechanism. This can make it easier to identify fake profiles and misleading photos.
 * **Upfront declarations**: servers publish their rules, terms of service, privacy policy and statistics, accessible without a login. People can look at all the information and decide whether they want to join.
 
+And other features I want to add:
+* Stronger moderation abilities
+* E2EE chats between people after matching
+* Location-based features (map views)
+* Statistics about profiles (# times edited, last edit date)
+
 Curious about the technical spec? [Read it here!](https://xbhatnag.github.io/heart-api/reference/)
 
 You can read more about the [motivation for this API](https://github.com/xbhatnag/heart-api/blob/main/MOTIVATION.md).
