@@ -23,7 +23,7 @@ Here's some features that I personally like:
 * **Upfront declarations**: servers publish their rules, terms of service, privacy policy and statistics, accessible without a login. People can look at all the information and decide whether they want to join.
 
 And other features I want to add:
-* Stronger moderation abilities
+* Stronger moderation abilities: reporting, manual profile verification, forced breaks
 * E2EE chats between people after matching
 * Location-based features (map views)
 * Statistics about profiles (# times edited, last edit date)
