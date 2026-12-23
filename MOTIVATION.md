@@ -27,7 +27,7 @@ Some of these problems are because of the for-profit nature of popular dating ap
 
 MatchGroup (which owns Tinder and Hinge) publicly stated the following in their [10K filing](https://ir.mtch.com/files/doc_financials/2025/q4/MTCH-10-K-2025-12-31-Final-1.pdf) with the SEC in 2026:
 
-> If we fail to retain existing users or add new users, or if our users do not convert to paying users, our revenue, financial results, and business may be significantly harmed."
+> If we fail to retain existing users or add new users, or if our users do not convert to paying users, our revenue, financial results, and business may be significantly harmed.
 
 Clearly, dating apps are trying to "retain" you as a customer, so that they can tempt you into paying money to find love. They are not above trying every sneaky trick in the book to do this. It's disgusting.
 
