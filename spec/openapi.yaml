@@ -345,7 +345,7 @@ paths:
       tags:
       - Account Management
       summary: Delete account
-      description: >-
+      description: |-
         Irreversibly deletes your account:
 
         * Your name, description, prompt answers, choices, pictures, selfie-pose video are deleted.
@@ -586,7 +586,7 @@ paths:
       tags:
       - Dating
       summary: Get a photo
-      description: >-
+      description: |-
         Retrieve a photo you have access to. This can be:
 
         * a photo of you
@@ -678,7 +678,7 @@ paths:
       tags:
       - Dating
       summary: Get a selfie-pose video
-      description: >-
+      description: |-
         Retrieve a selfie-pose video you have access to. This can be:
 
         * your selfie-pose video
@@ -713,7 +713,7 @@ paths:
       tags:
       - Dating
       summary: Get someone's dating profile
-      description: >-
+      description: |-
         Retrieve a dating profile you have access to. This can be:
 
         * your profile
@@ -769,7 +769,7 @@ paths:
       tags:
       - Dating
       summary: Become undiscoverable
-      description: >-
+      description: |-
         * Removes your profile from all dating pools
         * Prevents your profile from being added to future dating pools
         * Disables your dating pool, but does not clear it
@@ -1964,7 +1964,7 @@ components:
         paused:
           type: boolean
           title: Is discovery paused?
-          description: >-
+          description: |-
             True if your profile is not discoverable. This means that your profile is not visible in dating pools
             and you cannot access your dating pool.
             
