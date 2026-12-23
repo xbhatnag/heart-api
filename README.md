@@ -1,7 +1,7 @@
 # Heart API
 <img width="100" height="100" alt="Heart Logo" src="https://github.com/user-attachments/assets/d1b47c92-c852-4e74-ae9e-51158f09dd2f" />
 
-Heart is an API for online dating that encourage fairness, transparency, honesty, safety and true connection.
+Heart is an API for online dating that encourage fairness, transparency, honesty and safety.
 
 **The API is a work in progress. Please help make it better. Contributions are welcome!**
 
@@ -27,6 +27,7 @@ And other features that I'm looking into:
 * **Better moderation**: reporting, manual profile verification, forced breaks
 * **E2EE chats**: between people after matching
 * **Location-based features**: Map views, distance estimation
+* **Hookup-style features
 * **Profile edit statistics**: # times edited, last edit date
 * **Passwords to join servers**: can rotate and be shared out-of-band to discourage spam accounts
 
