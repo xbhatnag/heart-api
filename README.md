@@ -12,7 +12,7 @@ In a nutshell, here's how it works:
 
 Servers can choose to implement their own custom rulesets for how they want the dating experience to work. Similarly, users can choose whichever client works for them best, regardless of the server they are connecting to.
 
-You can read more about the [motivation for this API](https://github.com/xbhatnag/heart-api/blob/main/PHILOSOPHY.md).
+You can read more about the [motivation for this API](https://github.com/xbhatnag/heart-api/blob/main/MOTIVATION.md).
 
 # Implementations
 
