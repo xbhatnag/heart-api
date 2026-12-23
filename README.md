@@ -18,7 +18,7 @@ In a nutshell, here's how it works:
 
 Servers can choose to implement their own custom rulesets for how they want the dating experience to work. Similarly, users can choose whichever client works for them best, regardless of the server they are connecting to.
 
-Here's some features that I personally like:
+Here's some features supported by the API that I personally like:
 * **Server-definable prompts**: servers can define their own open-ended text questions and multiple-choice questions for people to fill out. This is great if you want a server that is tailored to a specific community.
 * **Transparency statistics**: servers publish anonymized statistics about dating behavior on their server, accessible without a login
 * **Taking breaks**: people can take breaks and stop their profile from being shown to others for as long as they like
