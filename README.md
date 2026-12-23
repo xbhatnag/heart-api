@@ -24,11 +24,11 @@ Here's some features that I personally like:
 * **Custom clients**: Ideally, there would be many dating clients that work with all the dating servers. You could choose a client that shows photos last (or not at all). You could choose a client that allows you to swipe. You could choose a client that shows your dating pool in a grid. You could date from a CLI on the terminal, if you want.
 
 And other features that I'm looking into:
-* Stronger moderation abilities: reporting, manual profile verification, forced breaks
-* E2EE chats between people after matching
-* Location-based features (map views)
-* Statistics about profiles (# times edited, last edit date)
-* Passwords to join servers: can rotate and be shared out-of-band to discourage spam accounts
+* **Better moderation**: reporting, manual profile verification, forced breaks
+* **E2EE chats**: between people after matching
+* **Location-based features**: Map views, distance estimation
+* **Profile edit statistics**: # times edited, last edit date
+* **Passwords to join servers**: can rotate and be shared out-of-band to discourage spam accounts
 
 Curious about the technical spec? [Read it here!](https://xbhatnag.github.io/heart-api/reference/)
 
