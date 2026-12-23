@@ -1,7 +1,9 @@
 # Heart API
 <img width="100" height="100" alt="Heart Logo" src="https://github.com/user-attachments/assets/d1b47c92-c852-4e74-ae9e-51158f09dd2f" />
 
-Heart is an API for online dating that encourage fairness, transparency, honesty, safety and true connection. 
+Heart is an API for online dating that encourage fairness, transparency, honesty, safety and true connection.
+
+The API is very rudimentary. **Contributions are welcome!**
 
 In a nutshell, here's how it works:
 1. People host servers in their city implementing the Heart API.
@@ -29,5 +31,3 @@ And other features I want to add:
 Curious about the technical spec? [Read it here!](https://xbhatnag.github.io/heart-api/reference/)
 
 You can read more about the [motivation for this API](https://github.com/xbhatnag/heart-api/blob/main/MOTIVATION.md).
-
-**Contributions are welcome!**
