@@ -1427,12 +1427,12 @@ components:
           anyOf:
           - type: integer
             maximum: 99.0
-            minimum: 13.0
+            minimum: 18.0
           - type: 'null'
           title: Minimum
           description: >-
-            The youngest age an account may have, checked at signup against the birth date, which is then discarded. Null:
-            no age check. The check is self-declared: the server can't verify it.
+            The youngest age an account may have, checked at signup against the birth date, which is then discarded. At
+            least 18. Null: no age check. The check is self-declared: the server can't verify it.
       additionalProperties: false
       type: object
       required:

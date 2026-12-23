@@ -92,8 +92,8 @@ def test_the_rules_are_text_in_the_server_section(info):
     assert isinstance(info["server"]["rules"], str) and len(info["server"]["rules"]) <= 10000  # empty: none
 
 
-def test_the_minimum_age_is_null_or_between_13_and_99(info):
-    assert info["age"]["minimum"] is None or 13 <= info["age"]["minimum"] <= 99
+def test_the_minimum_age_is_null_or_between_18_and_99(info):
+    assert info["age"]["minimum"] is None or 18 <= info["age"]["minimum"] <= 99
 
 
 def test_rate_limits_are_not_published(info):
