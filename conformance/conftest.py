@@ -1,7 +1,7 @@
 """Black-box fixtures: a base URL, a pool of already-registered accounts, and what the server says it requires.
 
 The suite never creates accounts or reads email. It is given accounts that are already registered and confirmed
-(HEART_ACCOUNTS), logs each in once, and builds each profile from what GET /config says the server requires.
+(HEART_ACCOUNTS), logs each in once, and builds each profile from what GET /rules says the server requires.
 """
 
 import itertools
@@ -16,7 +16,7 @@ import pytest
 from spec_watch import SPEC, SpecWatch
 
 SECRET = b"GPS 51.5072N 0.1276W Canon EOS"
-SCHEMA = Path(__file__).resolve().parents[1] / "spec" / "server-info.schema.json"
+SCHEMAS = Path(__file__).resolve().parents[1] / "spec"
 
 
 def setting(name: str, required: bool = True) -> str | None:
@@ -100,7 +100,9 @@ class Api:
     def __init__(self, base_url: str):
         self.watch = SpecWatch()  # every response is checked against spec/openapi.yaml; test_zz_the_spec reports what's wrong
         self.http = httpx.Client(base_url=base_url, timeout=30, event_hooks={"response": [self.watch.hook]})
-        self.info = self.http.get("/config").json()
+        self.server = self.http.get("/server").json()  # who the server is
+        self.rules = self.http.get("/rules").json()  # what it requires
+        self.info = {**self.server, **self.rules}  # both, for the tests (and the builders below) that need to read across them
         self.selfie_observed: dict = {}  # what the server said while the first account made its selfie-pose video
 
 
@@ -236,4 +238,9 @@ def moderator(api) -> dict:
 
 @pytest.fixture(scope="session")
 def server_schema() -> dict:
-    return json.loads(SCHEMA.read_text())
+    return json.loads((SCHEMAS / "server-info.schema.json").read_text())
+
+
+@pytest.fixture(scope="session")
+def rules_schema() -> dict:
+    return json.loads((SCHEMAS / "rules.schema.json").read_text())

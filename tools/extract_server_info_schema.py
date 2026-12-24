@@ -1,17 +1,21 @@
-"""Write spec/server-info.schema.json: the JSON Schema of what GET /config publishes.
+"""Write the JSON Schemas of what a server publishes about itself, into a directory (spec/):
 
-That document is also the schema of a server's *published settings*: the part of a server's configuration that
-belongs to the API (photo counts, questions, legal documents, rate limits...). A server's operational settings
-(storage, SMTP, proxy) are its own business and are not here.
+    server-info.schema.json   what GET /server returns: who the server is (the `ServerInfo` schema)
+    rules.schema.json         what GET /rules returns: what the server requires (the `Rules` schema)
 
-    python tools/extract_server_info_schema.py spec/openapi.yaml spec/server-info.schema.json
+Together they are the schema of a server's *published settings*: the part of a server's configuration that belongs to
+the API (photo counts, questions, rules of conduct...). A server's operational settings (storage, SMTP, proxy) are its
+own business and are not here.
 
-It is derived from spec/openapi.yaml (the source of truth), so run it after changing the `ServerConfig` schema there.
-Needs PyYAML.
+    python tools/extract_server_info_schema.py spec/openapi.yaml spec
+
+They are derived from spec/openapi.yaml (the source of truth), so run it after changing the `ServerInfo` or `Rules`
+schema there. Needs PyYAML.
 """
 
 import json
 import sys
+from pathlib import Path
 
 import yaml
 
@@ -47,16 +51,20 @@ def rewrite(node):
     return node
 
 
-def main(source: str, target: str) -> None:
+DOCUMENTS = {"ServerInfo": "server-info.schema.json", "Rules": "rules.schema.json"}
+
+
+def main(source: str, directory: str) -> None:
     schemas = yaml.safe_load(open(source))["components"]["schemas"]
-    names = reachable(schemas, "ServerConfig")
-    root = rewrite(schemas["ServerConfig"])
-    root["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-    root["$id"] = "https://heart.example/server-info.schema.json"
-    root["$defs"] = {n: rewrite(schemas[n]) for n in sorted(names - {"ServerConfig"})}
-    with open(target, "w", encoding="utf-8") as f:
-        json.dump(root, f, indent=2)
-        f.write("\n")
+    for schema, filename in DOCUMENTS.items():
+        names = reachable(schemas, schema)
+        root = rewrite(schemas[schema])
+        root["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+        root["$id"] = f"https://heart.example/{filename}"
+        root["$defs"] = {n: rewrite(schemas[n]) for n in sorted(names - {schema})}
+        with open(Path(directory) / filename, "w", encoding="utf-8") as f:
+            json.dump(root, f, indent=2)
+            f.write("\n")
 
 
 if __name__ == "__main__":

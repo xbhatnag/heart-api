@@ -12,26 +12,44 @@ info:
     Heart is an API for online dating that encourage fairness, transparency, honesty, safety and true connection.
   version: 0.1.0
 paths:
-  /config:
+  /server:
     get:
       tags:
       - Configuration
-      summary: How is this server configured?
+      summary: What is this server?
       description: |
-        **The server's complete public declaration**: everything about how this particular community has chosen to run Heart that a
-        client needs to know. **This endpoint does not require authentication**, so a client can read it before a person has an
-        account, and it is the first thing a client should ask for.
-
-        **What is not here**: A server's operational settings (where it stores data, how it sends email, whether it sits
-        behind a proxy) are its own business and are never published.
+        **Who runs this server and what it publishes about itself**: its name, a few words about it, where to write about abuse,
+        and whether it publishes statistics. **This endpoint does not require authentication**, so a client can read it before a
+        person has an account, and it is the first thing a client should ask for: `api_version` says whether the client
+        understands this server, before the client reads its rules (`GET /rules`), whose shape depends on that version.
       operationId: server_info_server_get
       responses:
         '200':
-          description: The server's configuration.
+          description: What this server is.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServerConfig'
+                $ref: '#/components/schemas/ServerInfo'
+  /rules:
+    get:
+      tags:
+      - Configuration
+      summary: What does this server require?
+      description: |
+        **Everything this server holds people to**: what a profile has to contain, who may sign up, how long a login lasts, how
+        many people a dating pool and a likes-you list hold, and the community's rules of conduct. **This endpoint does not
+        require authentication**, so a client can read it before a person has an account.
+
+        **What is not here**: A server's operational settings (where it stores data, how it sends email, whether it sits
+        behind a proxy) are its own business and are never published.
+      operationId: server_rules_rules_get
+      responses:
+        '200':
+          description: What this server requires.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rules'
   /legal/{document}:
     get:
       tags:
@@ -128,7 +146,7 @@ paths:
         
         If account creation is successful, a six-digit code is emailed to the address, which must be validated using
         `POST /accounts/confirm`. An account that is never validated is deleted after `accounts.unconfirmed_hours`
-        (See GET /config).
+        (See GET /rules).
       operationId: create_account_accounts_post
       requestBody:
         content:
@@ -397,7 +415,7 @@ paths:
       - Dating
       summary: Setup/update your profile
       description: |
-        Update your profile or set it up for the first time, according to the server's rules (see `GET /config`).
+        Update your profile or set it up for the first time, according to the server's rules (see `GET /rules`).
       operationId: patch_profile_profiles_me_patch
       requestBody:
         content:
@@ -446,7 +464,7 @@ paths:
       summary: Change your socials
       description: |
         Replaces all your socials. Servers require **at least one** social to be set for
-        for the platforms they allow (see `GET /config`).
+        for the platforms they allow (see `GET /rules`).
       operationId: put_socials_socials_put
       requestBody:
         content:
@@ -480,7 +498,7 @@ paths:
       description: |
         Retrieve your dating preferences: who sees your profile and what profiles you want to see.
 
-        Preferences are based on server prompts (see `GET /config`). You can only set a preference
+        Preferences are based on server prompts (see `GET /rules`). You can only set a preference
         for a prompt you have answered.
 
         This information is private. It is not shown to other users on the server.
@@ -501,7 +519,7 @@ paths:
       description: |
         Updates your dating preferences: who sees your profile and what profiles you want to see.
 
-        These preferences depend on the server configuration (see `GET /config`).
+        These preferences depend on the server configuration (see `GET /rules`).
       operationId: put_preferences_preferences_put
       requestBody:
         content:
@@ -559,7 +577,7 @@ paths:
       description: >-
         Delete a photo from your profile permanently.
 
-        A photo can't be deleted if that would leave you with fewer photos than the server requires (`profile.photos.min` in `GET /config`).
+        A photo can't be deleted if that would leave you with fewer photos than the server requires (`profile.photos.min` in `GET /rules`).
         To replace a photo, add the new one first.
       operationId: delete_photo_photos__photo_id__delete
       security:
@@ -809,7 +827,7 @@ paths:
       - Dating
       summary: Get your dating pool
       description: >-
-        List profiles in your dating pool. The size of your dating pool is determined by the server (see `GET /config`).
+        List profiles in your dating pool. The size of your dating pool is determined by the server (see `GET /rules`).
         Your dating pool is stable and does not refresh until you make decisions about every profile in the pool (see
         `POST /like` and `POST /reject`).
       operationId: get_dating_pool_dating_pool_get
@@ -835,7 +853,7 @@ paths:
       - Dating
       summary: List who likes you
       description: >-
-        List the people who have liked your profile. The number of people you can see is determined by the server (see `GET /config`).
+        List the people who have liked your profile. The number of people you can see is determined by the server (see `GET /rules`).
         Your likes-you list is stable and does not refresh until you make decisions about every profile in the list.
         Liking someone on it will create a match, revealing each other's socials.
       operationId: get_likes_you_likes_you_get
@@ -1280,14 +1298,14 @@ components:
           - type: 'null'
           title: Birth Date
           description: >-
-            Required when the server sets a minimum age (`age.minimum` in GET /config). The server checks it against the minimum
+            Required when the server sets a minimum age (`age.minimum` in GET /rules). The server checks it against the minimum
             and then discards it: it is never stored or logged.
         agreed:
           type: boolean
           title: Agreed
           description: >-
-            True when the person agrees to the server's terms, policy and rules as they stand now (`GET /legal/terms`,
-            `GET /legal/policy`, `server.rules` in `GET /config`). One yes covers all of them. It must be true if the server has
+            True when the person agrees to the server's terms, policy and conduct rules as they stand now (`GET /legal/terms`,
+            `GET /legal/policy`, `conduct` in `GET /rules`). One yes covers all of them. It must be true if the server has
             any of them, and is ignored if it has none. It is not asked again when they change.
           default: false
       additionalProperties: false
@@ -1443,7 +1461,7 @@ components:
         question_id:
           type: string
           title: Question Id
-          description: The id of the server's question this answers (`profile.prompts.questions` in `GET /config`).
+          description: The id of the server's question this answers (`profile.prompts.questions` in `GET /rules`).
         question:
           type: string
           title: Question
@@ -1548,7 +1566,7 @@ components:
         prompt_id:
           type: string
           title: Prompt Id
-          description: The id of the server's prompt this answers (`profile.choices` in `GET /config`).
+          description: The id of the server's prompt this answers (`profile.choices` in `GET /rules`).
         prompt:
           type: string
           title: Prompt
@@ -1976,7 +1994,7 @@ components:
           - type: 'null'
           title: When can discovery be resumed?
           description: >-
-            Discovery cannot be resumed until this time. Configured by the server (see `GET /config`).
+            Discovery cannot be resumed until this time. Configured by the server (see `GET /rules`).
       additionalProperties: false
       type: object
       required:
@@ -2015,7 +2033,7 @@ components:
           maxItems: 20
           title: Visibility of your profile
           description: >-
-            Who your profile is shown to, using choices configured by the server (see `GET /config`)
+            Who your profile is shown to, using choices configured by the server (see `GET /rules`)
         filters:
           items:
             $ref: '#/components/schemas/ChoiceIn'
@@ -2023,7 +2041,7 @@ components:
           maxItems: 20
           title: Visibility of other profiles
           description: >-
-            What profiles you see, using choices configured by the server (see `GET /config`)
+            What profiles you see, using choices configured by the server (see `GET /rules`)
       additionalProperties: false
       type: object
       title: PreferencesIn
@@ -2458,7 +2476,7 @@ components:
       - expires_at
       title: SelfiePoseChallenge
       description: >-
-        The pose to hold, and the time to do it in. How long the video is, is `profile.selfie_pose.seconds` in `GET /config`.
+        The pose to hold, and the time to do it in. How long the video is, is `profile.selfie_pose.seconds` in `GET /rules`.
     SelfiePoseFeature:
       properties:
         enabled:
@@ -2504,15 +2522,57 @@ components:
         A short video of the person holding a pose the server picked at random, to make fake profiles and misleading
         photos harder. The server never checks the pose: everyone who can see the profile sees the video and the pose
         that was asked, and judges for themselves.
-    ServerConfig:
+    ServerInfo:
       properties:
         api_version:
           type: string
           title: Api Version
           description: The version of this spec the server implements. Compare its major and minor parts with the client's own.
-        server:
-          $ref: '#/components/schemas/ServerSection'
-          description: Who runs this server, and how to reach them.
+        name:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Name
+          description: The community's name.
+        description:
+          type: string
+          maxLength: 500
+          title: Description
+          description: A few words about the community. May be empty.
+        abuse_contact:
+          anyOf:
+          - type: string
+            maxLength: 254
+            pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+          - type: 'null'
+          title: Abuse Contact
+          description: >-
+            Where to write about abuse or to contest a suspension. The API has no reporting route, so this is how people reach
+            whoever runs the server. Null: none is offered.
+        transparency:
+          $ref: '#/components/schemas/TransparencyConfig'
+          description: Whether the server publishes statistics about itself, and how they are rounded.
+      additionalProperties: false
+      type: object
+      required:
+      - api_version
+      - name
+      - description
+      - abuse_contact
+      - transparency
+      title: ServerInfo
+      description: 'Response of GET /server: what this server is.'
+    Rules:
+      properties:
+        conduct:
+          type: string
+          maxLength: 10000
+          title: Conduct
+          description: >-
+            The community's rules of conduct, as Markdown, for people to read before they join. May be empty. They are enforced
+            by whoever moderates the server, not by software. Signing up means agreeing to them, together with the terms and
+            the policy (`agreed` in `POST /accounts`). Unlike those (`GET /legal/terms`, `GET /legal/policy`), the conduct
+            rules have no effective date: they are whatever this says now.
         profile:
           $ref: '#/components/schemas/ProfileFeatures'
           description: What a profile has to contain. The server enforces it.
@@ -2531,65 +2591,18 @@ components:
         sessions:
           $ref: '#/components/schemas/SessionsConfig'
           description: How long a login lasts.
-        transparency:
-          $ref: '#/components/schemas/TransparencyConfig'
-          description: Whether the server publishes statistics about itself, and how they are rounded.
       additionalProperties: false
       type: object
       required:
-      - api_version
-      - server
+      - conduct
       - profile
       - dating_pool
       - likes_you
       - accounts
       - age
       - sessions
-      - transparency
-      title: ServerConfig
-      description: 'Response of GET /config: what this server offers and requires.'
-    ServerSection:
-      properties:
-        name:
-          type: string
-          maxLength: 60
-          minLength: 1
-          title: Name
-          description: The community's name.
-          default: Heart
-        description:
-          type: string
-          maxLength: 500
-          title: Description
-          description: A few words about the community. May be empty.
-          default: ''
-        rules:
-          type: string
-          maxLength: 10000
-          title: Rules
-          description: >-
-            The community's rules, as Markdown, for people to read before they join. May be empty. Signing up means agreeing to
-            them, together with the terms and the policy (`agreed` in `POST /accounts`). Unlike those (`GET /legal/terms`,
-            `GET /legal/policy`), the rules have no effective date: they are whatever this says now.
-          default: ''
-        abuse_contact:
-          anyOf:
-          - type: string
-            maxLength: 254
-            pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
-          - type: 'null'
-          title: Abuse Contact
-          description: >-
-            Where to write about abuse or to contest a suspension. The API has no reporting route, so this is how people reach
-            whoever runs the server. Null: none is offered.
-      additionalProperties: false
-      type: object
-      required:
-      - name
-      - description
-      - rules
-      - abuse_contact
-      title: ServerSection
+      title: Rules
+      description: 'Response of GET /rules: what this server requires of people.'
     Session:
       properties:
         token:
@@ -2642,7 +2655,7 @@ components:
           minLength: 1
           title: Platform
           description: >-
-            One of the platforms the server defines (`profile.socials.platforms` in `GET /config`). Agreed names are
+            One of the platforms the server defines (`profile.socials.platforms` in `GET /rules`). Agreed names are
             `instagram`, `facebook_messenger`, `discord`, `signal`, `phone_number`, `snapchat` and `email`; a server may define
             others.
           examples:
@@ -2736,7 +2749,7 @@ components:
           - type: integer
           - type: 'null'
           title: Round To
-          description: The width of the range each count is in (`transparency.round_to` in `GET /config`). Null means the counts are exact.
+          description: The width of the range each count is in (`transparency.round_to` in `GET /server`). Null means the counts are exact.
         profiles:
           type: integer
           minimum: 0
@@ -2862,7 +2875,7 @@ components:
           description: >-
             Every statistic is rounded down to a multiple of this, so no count is exact and a small group can't be picked
             out. At least 5. Null publishes EXACT counts instead, where a small number can single people out. The server says
-            so in GET /config, so it can't be hidden.
+            so in GET /server, so it can't be hidden.
           default: 10
       additionalProperties: false
       type: object

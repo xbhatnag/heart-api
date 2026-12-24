@@ -1,4 +1,4 @@
-"""GET /config and the legal documents: what a server declares."""
+"""GET /server, GET /rules and the legal documents: what a server declares."""
 
 import json
 from datetime import date, timedelta
@@ -9,16 +9,17 @@ import pytest
 from conftest import SPEC
 
 
-def test_server_info_is_public_and_matches_the_schema(api, server_schema):
-    r = api.http.get("/config")  # no login
-    assert r.status_code == 200
-    jsonschema.Draft202012Validator(server_schema).validate(r.json())
+def test_server_info_and_rules_are_public_and_match_their_schemas(api, server_schema, rules_schema):
+    for path, schema in (("/server", server_schema), ("/rules", rules_schema)):
+        r = api.http.get(path)  # no login
+        assert r.status_code == 200, path
+        jsonschema.Draft202012Validator(schema).validate(r.json())
 
 
-def test_a_server_publishes_only_the_published_settings(info):
-    assert set(info) == {"api_version", "server", "profile", "dating_pool", "likes_you", "accounts", "age",
-                         "sessions", "transparency"}
-    text = json.dumps(info).lower()
+def test_a_server_publishes_only_the_published_settings(api):
+    assert set(api.server) == {"api_version", "name", "description", "abuse_contact", "transparency"}
+    assert set(api.rules) == {"conduct", "profile", "dating_pool", "likes_you", "accounts", "age", "sessions"}
+    text = (json.dumps(api.server) + json.dumps(api.rules)).lower()
     for operational in ("smtp", "data_dir", "storage", "forwarded", "scrypt"):
         assert operational not in text
 
@@ -88,8 +89,8 @@ def test_only_terms_and_policy_are_legal_documents(api):
         assert api.http.get(f"/legal/{name}").status_code in (404, 422), name
 
 
-def test_the_rules_are_text_in_the_server_section(info):
-    assert isinstance(info["server"]["rules"], str) and len(info["server"]["rules"]) <= 10000  # empty: none
+def test_the_rules_of_conduct_are_text(info):
+    assert isinstance(info["conduct"], str) and len(info["conduct"]) <= 10000  # empty: none
 
 
 def test_the_minimum_age_is_null_or_between_18_and_99(info):
@@ -101,7 +102,7 @@ def test_rate_limits_are_not_published(info):
 
 
 def test_the_abuse_contact_is_an_email_address_or_null(info):
-    contact = info["server"]["abuse_contact"]
+    contact = info["abuse_contact"]
     assert contact is None or ("@" in contact and " " not in contact)
 
 

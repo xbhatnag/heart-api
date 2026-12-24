@@ -31,8 +31,9 @@ def main() -> None:
     (out / "spec").mkdir(parents=True)
     shutil.copytree(ROOT / "site" / "reference", out / "reference")
     yaml.safe_load((ROOT / "spec" / "openapi.yaml").read_text())  # a spec that isn't valid YAML must not be published
-    json.loads((ROOT / "spec" / "server-info.schema.json").read_text())
-    for name in ("openapi.yaml", "server-info.schema.json"):
+    for name in ("server-info.schema.json", "rules.schema.json"):
+        json.loads((ROOT / "spec" / name).read_text())
+    for name in ("openapi.yaml", "server-info.schema.json", "rules.schema.json"):
         shutil.copy(ROOT / "spec" / name, out / "spec" / name)
 
     readme = (ROOT / "README.md").read_text()
