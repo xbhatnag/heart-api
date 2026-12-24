@@ -106,27 +106,39 @@ def test_two_people_have_their_own_dating_pools(people):
 # ---- likes and matches -----------------------------------------------------------------------------------------
 
 
-def test_a_one_sided_like_is_private_and_a_mutual_one_is_a_match_with_socials(pairs):
+def test_a_one_sided_like_is_private_and_a_mutual_one_is_a_match_that_gives_the_first_liker_s_socials_to_the_second(pairs):
     a, b = pairs.fresh()
     first = like(a, b)
-    assert first.status_code == 200 and first.json() == {"matched": False, "match": None}
+    assert first.status_code == 200 and first.json() == {"matched": False, "match": None, "socials": None}
     assert a.id not in {m["profile_id"] for m in b.get("/matches").json()}  # not a match yet
     assert all(set(c) == {"id", "name", "description", "answers", "choices", "photos", "selfie_pose"} for c in cards(b))  # no marker of who liked whom
     second = like(b, a)
     assert second.status_code == 200 and second.json()["matched"] is True
     match = second.json()["match"]
-    assert match["profile_id"] == a.id and match["socials"]
+    assert match["profile_id"] == a.id and match["liked_first"] is False
+    assert second.json()["socials"] == a.get("/socials").json()  # hers, because she liked first, given to him in this response
     mine = {m["profile_id"]: m for m in a.get("/matches").json()}
-    assert b.id in mine and mine[b.id]["socials"] and mine[b.id]["id"] == match["id"]
+    assert b.id in mine and mine[b.id]["liked_first"] is True and mine[b.id]["id"] == match["id"]
+    assert "socials" not in mine[b.id]  # she is given none of his
     assert b.get(f"/profiles/{a.id}").json()["name"]  # and who they are is read from their profile
 
 
-def test_repeating_a_like_is_harmless_and_does_not_double_the_match(pairs):
+def test_socials_are_given_once_and_nowhere_else(pairs):
+    a, b = pairs.fresh()
+    assert like(a, b).json()["socials"] is None  # the one who likes first is never matched by it
+    assert like(b, a).json()["socials"]
+    for who, other in ((b, a), (a, b)):  # the one who was given them can't ask again, nor can the one who shared them
+        again = like(who, other)
+        assert again.status_code == 409 and "socials" not in again.json()
+    for person in (a, b):
+        assert all("socials" not in m for m in person.get("/matches").json())  # the record holds no links, for either of them
+
+
+def test_a_like_is_made_once_so_there_is_never_a_second_match(pairs):
     a, b = pairs.fresh()
     like(a, b)
     like(b, a)
-    again = like(a, b)
-    assert again.status_code == 200 and again.json()["matched"] is True
+    assert like(a, b).status_code == 409 and like(b, a).status_code == 409
     assert len([m for m in a.get("/matches").json() if m["profile_id"] == b.id]) == 1
 
 
@@ -173,13 +185,12 @@ def test_a_like_must_be_exactly_one_emoji(pairs):
 def test_any_single_emoji_will_do(pairs):
     a, b = pairs.fresh()
     assert like(a, b, emoji="🦄").status_code == 200  # no list to be on
-    assert like(a, b, emoji="🦄").status_code == 200  # the same again
 
 
 def test_the_first_like_stands_and_it_shows_on_a_match_as_data(pairs):
     a, b = pairs.fresh()
     assert like(a, b, emoji="🔥").status_code == 200
-    assert like(a, b, emoji="🔥").status_code == 200  # the same again
+    assert like(a, b, emoji="🔥").status_code == 409  # a like is made once: the same again, or another emoji, is refused
     assert like(a, b, emoji="😂").status_code == 409
     match = like(b, a, emoji="👨‍👩‍👧").json()["match"]  # a family is one emoji
     assert match["their_emoji"] == "🔥"
@@ -210,11 +221,11 @@ def test_rejecting_a_match_ends_it_for_both_and_they_never_meet_again(pairs):
             assert other.id not in dating_pool(person)
 
 
-def test_rejecting_is_idempotent_and_works_from_either_side(pairs):
+def test_rejecting_twice_is_a_404_because_they_are_gone_from_your_view(pairs):
     a, b = pairs.fresh()
     assert reject(a, b).status_code == 204
-    assert reject(a, b).status_code == 204
-    assert reject(b, a).status_code == 204
+    assert reject(a, b).status_code == 404
+    assert reject(b, a).status_code == 404  # the pair is closed for both of them
 
 
 def test_rejecting_someone_who_liked_you_leaves_their_like_dead(pairs):

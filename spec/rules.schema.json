@@ -535,7 +535,7 @@
         "platforms"
       ],
       "title": "SocialsFeature",
-      "description": "Social links are how matched people reach each other, so every profile needs at least one. They are shown only to people who match: never on a card in a dating pool."
+      "description": "Social links are how people reach each other, so every profile needs at least one. They are given only to someone who likes you back after you liked them first, once, in the response to their like: never on a card in a dating pool."
     }
   }
 }

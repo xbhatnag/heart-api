@@ -443,8 +443,8 @@ paths:
       summary: Get your socials
       description: |
         Retrieves all socials (platforms and handles) associated with your profile.
-        People who have matched with you can reach out to you on these platforms.
-        **This information is only shown to people who match with you.**
+        If you like someone, the server will hand over these social handles to them if they like you back.
+        Otherwise, no one else can see these socials.
       operationId: get_socials_socials_get
       responses:
         '200':
@@ -855,7 +855,8 @@ paths:
       description: >-
         List the people who have liked your profile. The number of people you can see is determined by the server (see `GET /rules`).
         Your likes-you list is stable and does not refresh until you make decisions about every profile in the list.
-        Liking someone on it will create a match, revealing each other's socials.
+        Liking someone on it makes a match. They liked you first, so you are given their socials, once, in the response to
+        `POST /like`; they are given none of yours.
       operationId: get_likes_you_likes_you_get
       responses:
         '200':
@@ -875,8 +876,25 @@ paths:
       - Dating
       summary: Like someone
       description: >-
-        Tell someone that you like them. Your profile will show up on their "likes you" list.
-        If someone likes you, then liking them back automatically creates a match and exchanges your socials.
+        Tell someone that you like them, with an emoji.
+
+        **Liking someone first incurs risk.**
+
+        If you are liking someone first, your profile will show up on their "likes you" list and they
+        make the next move. Because you liked first, you are agreeing to hand over your socials (see
+        `GET /socials`) to them automatically if they like you back. There is no reciprocity - you do not
+        get to see their socials, even if they like you back.
+
+        If you're liking someone back, the server will create a match between you two. Their socials will
+        be included in this endpoint's response.
+        
+        **Socials are only visible via this response.** It is the client's responsibility to ensure that the
+        socials from this response are recorded, because there is no way to get them again, not even by
+        repeating this API call.
+        
+        This API is intentionally imbalanced, but it mimics real life. In real life, the trust-building
+        way to start a connection with a stranger is to hand over your phone number to them and allow
+        them to do anything, or nothing, with that information.
       operationId: like_like_post
       requestBody:
         content:
@@ -896,7 +914,7 @@ paths:
         '404':
           description: No such profile, or you can't see it (a paused person is seen only by people they liked).
         '409':
-          description: You already liked them with a different emoji.
+          description: You already liked them. A like can only be made once.
         '422':
           description: Validation Error
           content:
@@ -912,12 +930,7 @@ paths:
       summary: People you matched with
       description: |
         Everyone you have matched with. A match is made when two people like each other
-        (`POST /like`).
-        
-        Matches are removed when:
-        
-        * either party rejects the other (`POST /reject`)
-        * the account is deleted
+        (see `POST /like`). This does not include socials of people you have matched with.
       operationId: get_matches_matches_get
       responses:
         '200':
@@ -928,7 +941,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Match'
                 type: array
-                title: List of profile IDs that matched with you
+                title: List of matches you have made with other people
       security:
       - HTTPBearer: []
   /reject:
@@ -1038,8 +1051,8 @@ paths:
         account's id, which is what a reported profile shows); giving both, or neither, is a 422. No match is a 404.
 
         The answer has what is needed to act and nothing more: the email address, whether it is confirmed, when the account was
-        made, its status (`active` or `suspended`) and any suspension note, and the profile as a match sees it, with its
-        social links. Never a password.
+        made, its status (`active` or `suspended`) and any suspension note, and the profile as people see it, plus its social links.
+        Never a password.
 
         **Looking is recorded** in the audit log (`GET /moderation/audit`), even when nothing is found. The log says that an account
         was viewed, never which one.
@@ -1371,7 +1384,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ModerationProfile'
           - type: 'null'
-          description: The profile as a match sees it, with its social links. Null until the person has chosen a name.
+          description: The profile as people see it, plus its social links, which are not otherwise shown. Null until the person has chosen a name.
       additionalProperties: false
       type: object
       required:
@@ -1412,7 +1425,7 @@ components:
         profile_id:
           type: string
           title: Profile Id
-          description: The person who liked. Read their profile with `GET /profiles/{profile_id}`. Their social links come only if you match.
+          description: The person who liked. Read their profile with `GET /profiles/{profile_id}`. Their social links are given to you once, if you like them back (`POST /like`).
         their_emoji:
           type: string
           title: Their Emoji
@@ -1879,18 +1892,17 @@ components:
       properties:
         id:
           type: string
-          title: Id
-          description: The match's id.
+          title: Match ID
+          description: The ID for this match.
         profile_id:
           type: string
-          title: Profile Id
-          description: The other person. Read their profile with `GET /profiles/{profile_id}`.
-        socials:
-          items:
-            $ref: '#/components/schemas/SocialLink'
-          type: array
-          title: Socials
-          description: "How to reach them: their social links. Only people who match see these, and every profile has at least one."
+          title: Profile ID
+          description: The other person's profile. Read their profile with `GET /profiles/{profile_id}`.
+        liked_first:
+          type: boolean
+          title: Liked First
+          description: >-
+            True if you liked them first. False if they liked you first.
         matched_at:
           type: string
           format: date-time
@@ -1909,7 +1921,7 @@ components:
       required:
       - id
       - profile_id
-      - socials
+      - liked_first
       - matched_at
       - their_emoji
       - your_emoji
@@ -1959,7 +1971,7 @@ components:
           type: array
           title: Socials
           description: >-
-            How to reach them: their social links. Only people who match see these, and every profile has at least one.
+            The socials associated with this profile. Servers require at least one.
       additionalProperties: false
       type: object
       required:
@@ -2358,11 +2370,9 @@ components:
       - choices
       - photos
       - selfie_pose
-      title: Profile
+      title: Dating Profile
       description: >-
-        A profile: what anyone who can see it sees, from `GET /profiles/{profile_id}`, and what you see of your own, from
-        `GET /profiles/me`. They are the same object. Social links are not here (they come only with a match, on `GET /matches`, and
-        are yours at `GET /socials`), and neither are your preferences (`GET /preferences`).
+        A person's dating profile - information they have shared that others on this server can see.
     RateLimitStats:
       properties:
         tripped_7d:
@@ -2410,18 +2420,28 @@ components:
           type: boolean
           title: Matched
           description: >-
-            True when you and they have each liked the other: this like made the match, or repeated one that already
-            existed.
+            True if you are matched because the other person liked you too.
         match:
           anyOf:
           - $ref: '#/components/schemas/Match'
           - type: 'null'
-          description: Present when this like completed a mutual one.
+          description: Details of the match, if you are matched.
+        socials:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/SocialLink'
+            type: array
+          - type: 'null'
+          title: Socials
+          description: >-
+            The socials of the other person, if you matched. The socials are only given in this result
+            and cannot be retrieved again, so it is the client's responsibility to ensure they are recorded.
       additionalProperties: false
       type: object
       required:
       - matched
       - match
+      - socials
       title: LikeResult
     ResendRequest:
       properties:
@@ -2667,7 +2687,7 @@ components:
           title: Handle
           description: >-
             How to reach them on that platform: a username, a phone number or an email address, as the platform uses it. It is
-            shown to a match as written.
+            given to someone who likes you back, as written.
           examples:
           - '@alice'
       additionalProperties: false
@@ -2676,7 +2696,7 @@ components:
       - platform
       - handle
       title: SocialLink
-      description: One way for a match to reach a person.
+      description: One way to reach a person. They are given only to someone who likes that person back, once.
     SocialsFeature:
       properties:
         platforms:
@@ -2703,8 +2723,8 @@ components:
       - platforms
       title: SocialsFeature
       description: >-
-        Social links are how matched people reach each other, so every profile needs at least one. They are shown only to
-        people who match: never on a card in a dating pool.
+        Social links are how people reach each other, so every profile needs at least one. They are given only to someone
+        who likes you back after you liked them first, once, in the response to their like: never on a card in a dating pool.
     Suspend:
       properties:
         note:

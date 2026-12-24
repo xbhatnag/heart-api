@@ -41,7 +41,7 @@ def test_the_email_delay_is_a_number_of_days_the_server_sets(info):
 
 def test_a_server_defines_the_platforms_for_social_links_and_nothing_else_about_them(info):
     socials = info["profile"]["socials"]
-    assert set(socials) == {"platforms"}  # every profile needs at least one link, and they show only to a match: no settings
+    assert set(socials) == {"platforms"}  # every profile needs at least one link, and the person who likes back is given them once: no settings
     assert 1 <= len(socials["platforms"]) <= 30 and len(set(socials["platforms"])) == len(socials["platforms"])
 
 

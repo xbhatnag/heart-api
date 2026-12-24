@@ -13,13 +13,14 @@ In a nutshell, here's how it works:
 1. People host servers in their city implementing the Heart API.
 2. Folks interested in dating can connect to a server and create their dating profile.
 3. Folks make first impressions with each other on the server.
-4. If there's mutual interest, the server exchanges their contact information.
-5. The rest is up to you!
+4. If there's mutual interest, the server reveals the contact information of the person who made the first move.
+5. The rest happens outside this server - people start conversations and go on dates!
 
 Servers can choose to implement their own custom rulesets for how they want the dating experience to work. Similarly, users can choose whichever client works for them best, regardless of the server they are connecting to.
 
 Here's some features supported by the API that I personally like:
-* **Server-definable prompts**: there are very few API-mandated prompts. Servers can define their own open-ended text questions and multiple-choice questions for people to fill out. This is great if you want a server that is tailored to a specific community.
+* **First moves incur risk**: In real life, the trust-building way to start a connection with a stranger is to take a risk. You would give them your phone number and allow them to make the next move. This API works the same way - the person making the first move is the only one who's contact information is shared.
+* **Server-definable prompts**: there are very few API-mandated prompts. Servers are expected to define their own open-ended text questions and multiple-choice questions for people to fill out. This is great if you want a server that is tailored to a specific community.
 * **Transparency statistics**: servers publish anonymized statistics about dating behavior on their server, accessible without a login
 * **Taking breaks**: people can take breaks and stop their profile from being shown to others for as long as they like
 * **Photos not required**: it is possible to create text-only dating servers that don't allow photos
