@@ -18,14 +18,13 @@ paths:
       - Configuration
       summary: What is this server?
       description: |
-        **Who runs this server and what it publishes about itself**: its name, a few words about it, where to write about abuse,
-        and whether it publishes statistics. **This endpoint does not require authentication**, so a client can read it before a
-        person has an account, and it is the first thing a client should ask for: `api_version` says whether the client
-        understands this server, before the client reads its rules (`GET /rules`), whose shape depends on that version.
+        Metadata about the server: its name, a few words about it, where to write about abuse, and whether it publishes
+        statistics. **This endpoint does not require authentication**. The client should get the API version from this
+        endpoint when interacting with the server for the first time.
       operationId: server_info_server_get
       responses:
         '200':
-          description: What this server is.
+          description: Metadata of the server
           content:
             application/json:
               schema:
@@ -34,10 +33,10 @@ paths:
     get:
       tags:
       - Configuration
-      summary: What does this server require?
+      summary: The rules enforced by this server
       description: |
-        **Everything this server holds people to**: what a profile has to contain, who may sign up, how long a login lasts, how
-        many people a dating pool and a likes-you list hold, and the community's rules of conduct. **This endpoint does not
+        All rules declared and enforced in this server: for example - what information is needed in a profile, who can create
+        accounts, session durations, size of dating pools and the community's rules of conduct. **This endpoint does not
         require authentication**, so a client can read it before a person has an account.
 
         **What is not here**: A server's operational settings (where it stores data, how it sends email, whether it sits
@@ -45,7 +44,7 @@ paths:
       operationId: server_rules_rules_get
       responses:
         '200':
-          description: What this server requires.
+          description: Server's rule-set
           content:
             application/json:
               schema:
